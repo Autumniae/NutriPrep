@@ -1,0 +1,20 @@
+.calendar {
+    display: grid;
+    grid-template-columns: 100px repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-cell {
+    border: 1px solid #ccc;
+    padding: 8px;
+    min-height: 48px;
+}
+
+.header {
+    font-weight: bold;
+    background: #f3f3f3;
+}
+
+.slot {
+    cursor: pointer;
+}
