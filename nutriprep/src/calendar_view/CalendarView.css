@@ -1,20 +1,378 @@
-.calendar {
+:root {
+    --bg: #ffffff;
+    --ink: #1f1f1f;
+    --muted: #8a8a8a;
+    --line: #ececec;
+    --btn: #f2f2f2;
+    --btn-hover: #e8e8e8;
+    --btn-active: #dcdcdc;
+    --chip: #f4f4f4;
+}
+
+.app {
     display: grid;
-    grid-template-columns: 100px repeat(7, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr) 260px;
+    gap: 40px;
+    width: 100%;
+    max-width: 2000px;
+    margin: 0 auto;
+    text-align: left;
+    padding: 32px 48px;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.left,
+.right,
+.center {
+    min-width: 0;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid #9a9a9a;
+    outline-offset: 2px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* ---------- shared gray button look ---------- */
+.mini-head button,
+.nav button,
+.add-btn,
+.save-btn {
+    background: var(--btn);
+    border: none;
+    border-radius: 8px;
+    transition: background 0.15s;
+}
+
+.mini-head button:hover,
+.nav button:hover,
+.add-btn:hover,
+.save-btn:hover {
+    background: var(--btn-hover);
+}
+
+/* ---------- mini calendar ---------- */
+.mini-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.mini-head button,
+.nav button {
+    padding: 3px 10px;
+}
+
+.mini-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    text-align: center;
+}
+
+.mini-dow {
+    font-size: 0.7rem;
+    color: var(--muted);
+    padding: 2px 0;
+}
+
+.mini-day {
+    position: relative;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    font-size: 0.8rem;
+}
+
+.mini-day:hover {
+    background: var(--btn);
+}
+
+.mini-day.faded {
+    color: #c4c4c4;
+}
+
+.mini-day.today {
+    box-shadow: inset 0 0 0 1.5px #9a9a9a;
+}
+
+.mini-day.selected {
+    background: var(--btn-active);
+    font-weight: 600;
+}
+
+.dot {
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: #7a7a7a;
+}
+
+/* ---------- day overview ---------- */
+.overview {
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+}
+
+.overview h3 {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.overview ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.overview li {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+}
+
+.meal-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+/* ---------- toolbar ---------- */
+.toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.toolbar h2 {
+    margin: 0 0 0 auto;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.view-switch {
+    display: flex;
+    gap: 4px;
+    background: var(--btn);
+    padding: 3px;
+    border-radius: 10px;
+}
+
+.view-switch button {
+    background: none;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 14px;
+    font-size: 0.9rem;
+}
+
+.view-switch button:hover {
+    background: var(--btn-hover);
+}
+
+.view-switch button.active {
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.nav {
+    display: flex;
     gap: 4px;
 }
 
-.calendar-cell {
-    border: 1px solid #ccc;
-    padding: 8px;
-    min-height: 48px;
+/* ---------- grid cells ---------- */
+.calendar,
+.month {
+    display: grid;
+    grid-template-columns: 110px repeat(7, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
 }
 
-.header {
-    font-weight: bold;
-    background: #f3f3f3;
+.month {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar-cell {
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 10px;
+    min-height: 90px;
+    font-size: 0.85rem;
+    min-width: 0;
+}
+
+.calendar-cell.header {
+    background: #fafafa;
+    font-weight: 500;
+    color: #555;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+}
+
+.calendar-cell.header.selected {
+    background: var(--btn);
+    color: var(--ink);
 }
 
 .slot {
     cursor: pointer;
+}
+
+.slot:hover {
+    background: #fafafa;
+}
+
+.chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    background: var(--chip);
+    border-radius: 6px;
+    padding: 2px 6px;
+}
+
+.chip button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 0 2px;
+}
+
+.chip button:hover {
+    color: var(--ink);
+}
+
+/* ---------- month view ---------- */
+.month-cell {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 110px;
+}
+
+.month-cell:hover {
+    background: #fafafa;
+}
+
+.month-cell.faded {
+    color: #c4c4c4;
+}
+
+.month-cell.selected {
+    background: var(--btn);
+}
+
+.date-num {
+    font-weight: 500;
+}
+
+.mini-chip {
+    background: var(--chip);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.month-cell.selected .mini-chip {
+    background: #fff;
+}
+
+.more {
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+/* ---------- day view ---------- */
+.day {
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+}
+
+.day-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    cursor: pointer;
+}
+
+.day-row .calendar-cell {
+    min-height: 64px;
+}
+
+/* ---------- add-meal panel ---------- */
+.add-btn,
+.save-btn {
+    width: 100%;
+    padding: 10px;
+    font-weight: 500;
+}
+
+.add-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.add-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.add-form input,
+.add-form select {
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+@media (max-width: 1000px) {
+    .app {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .calendar {
+        overflow-x: auto;
+    }
 }
