@@ -1,8 +1,10 @@
 import { Fragment, useState } from "react";
 import "./CalendarView.css";
+import { RECIPES, type Recipe } from "./recipes";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+
 
 type View = "month" | "week" | "day";
 
@@ -97,6 +99,16 @@ export default function CalendarView() {
     setFormName("");
     setFormOpen(false);
   }
+
+  const q = formName.trim().toLowerCase();
+  const suggestions = q
+    ? RECIPES.filter(
+      (r) =>
+        r.name !== formName && // hide the one you already picked
+        (r.name.toLowerCase().includes(q) ||
+          r.tags.some((t) => t.toLowerCase().includes(q)))
+    ).slice(0, 6) // show at most 6 results
+    : [];
 
   function removeMeal(key: string) {
     const updated = { ...plan };
@@ -296,6 +308,7 @@ export default function CalendarView() {
                 {v[0].toUpperCase() + v.slice(1)}
               </button>
             ))}
+
           </div>
           <div className="nav">
             <button aria-label="Previous" onClick={() => step(-1)}>‹</button>
@@ -334,12 +347,23 @@ export default function CalendarView() {
               Recipe
               <input
                 type="text"
-                placeholder="e.g. Chicken stir fry"
+                placeholder="Search recipes, e.g. vegan"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 autoFocus
               />
             </label>
+            {suggestions.length > 0 && (
+              <ul className="suggestions">
+                {suggestions.map((r) => (
+                  <li key={r.id}>
+                    <button type="button" onClick={() => setFormName(r.name)}>
+                      {r.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <button type="submit" className="save-btn">Save meal</button>
           </form>
         )}
