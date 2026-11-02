@@ -1,66 +1,19 @@
-import { useMemo, useState } from 'react'
-import { GroceryList } from './components/GroceryList'
-import { buildGroceryList } from './logic/groceryList'
-import { toShoppingItems } from './logic/shopping'
-import { recipeCatalog } from './data/sampleMealPlan'
-import type { Recipe } from './types'
+import { Routes, Route } from "react-router-dom";
+import NavBar from "./NavBar/NavBar";
+import CalendarView from "./calendar_view/CalendarView";
+import GroceryPage from "./pages/GroceryPage";
+import "./App.css";
 
-// Servings per recipe id the week plan starts with. Eventually the plan comes
-// from the shared meal-plan state (the calendar); this is a dev seed.
-const INITIAL_SERVINGS: Record<string, number> = {
-  'scrambled-eggs': 1,
-  'veggie-fried-rice': 1,
-}
-
-function App() {
-  const [servings, setServings] = useState<Record<string, number>>(
-    INITIAL_SERVINGS,
-  )
-
-  const plannedRecipes = useMemo(
-    () => recipeCatalog.filter((recipe) => (servings[recipe.id] ?? 0) > 0),
-    [servings],
-  )
-
-  // Expand each planned recipe once per serving, then combine. Adding a second
-  // serving of a recipe simply contributes its ingredients again.
-  const expandedPlan = useMemo(() => {
-    const out: Recipe[] = []
-    for (const recipe of recipeCatalog) {
-      const count = servings[recipe.id] ?? 0
-      for (let i = 0; i < count; i++) out.push(recipe)
-    }
-    return out
-  }, [servings])
-
-  // The grocery list is always derived from the planned servings, then
-  // annotated with how many store packages to buy for each ingredient.
-  const items = useMemo(
-    () => toShoppingItems(buildGroceryList(expandedPlan)),
-    [expandedPlan],
-  )
-
-  const addServing = (id: string) =>
-    setServings((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
-
-  const removeRecipe = (id: string) =>
-    setServings((prev) => {
-      const next = { ...prev }
-      delete next[id]
-      return next
-    })
-
+export default function App() {
   return (
-    <GroceryList
-      items={items}
-      recipes={recipeCatalog}
-      plannedRecipes={plannedRecipes}
-      servings={servings}
-      onAddServing={addServing}
-      onRemoveRecipe={removeRecipe}
-      onHome={() => console.log('home (navigation TODO)')}
-    />
-  )
+    <>
+      <NavBar />
+      <Routes>
+        <Route path="/" element={<h1>Home</h1>} />
+        <Route path="/calendar" element={<CalendarView />} />
+        <Route path="/grocery" element={<GroceryPage />} />
+        <Route path="/recipe" element={<h1>recipe planner (coming soon)</h1>} />
+      </Routes>
+    </>
+  );
 }
-
-export default App
