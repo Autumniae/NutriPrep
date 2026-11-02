@@ -1,21 +1,18 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { GroceryList } from '../components/GroceryList'
 import { buildGroceryList } from '../logic/groceryList'
 import { toShoppingItems } from '../logic/shopping'
-import { recipeCatalog } from '../data/sampleMealPlan'
+import { recipeCatalog } from '../data/catalog'
 import type { Recipe } from '../types'
 
-// Servings per recipe id the week plan starts with. Eventually the plan comes
-// from the shared meal-plan state (the calendar); this is a dev seed.
+// Recipe ids (from the shared recipe list) the week plan starts seeded with.
 const INITIAL_SERVINGS: Record<string, number> = {
-  'scrambled-eggs': 1,
-  'veggie-fried-rice': 1,
+  '2': 1, // Veggie omelette
+  '10': 1, // Overnight oats with berries
 }
 
 // The "/grocery" route: owns the grocery-list state and renders the screen.
 export default function GroceryPage() {
-  const navigate = useNavigate()
   const [servings, setServings] = useState<Record<string, number>>(
     INITIAL_SERVINGS,
   )
@@ -61,7 +58,6 @@ export default function GroceryPage() {
       servings={servings}
       onAddServing={addServing}
       onRemoveRecipe={removeRecipe}
-      onHome={() => navigate('/')}
     />
   )
 }

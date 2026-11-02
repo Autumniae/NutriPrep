@@ -24,10 +24,11 @@ export interface Ingredient {
 export interface Recipe {
   id: string
   name: string
-  mealType: MealType
   dietaryTags: DietaryTag[]
   ingredients: Ingredient[]
-  instructions: string
+  // Optional: the shared recipe dataset doesn't currently provide these.
+  mealType?: MealType
+  instructions?: string
 }
 
 // A single line on the generated grocery list (one combined ingredient).

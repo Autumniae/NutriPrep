@@ -12,7 +12,7 @@ function itemKey(item: ShoppingItem): string {
 
 interface GroceryListProps {
   items: ShoppingItem[]
-  // Full recipe catalog shown in the "Add Recipe" panel.
+  // Full recipe catalog (from the shared recipe list) shown in "Add Recipe".
   recipes: Recipe[]
   // Recipes currently in the plan (servings > 0), for the "Week Plan" panel.
   plannedRecipes: Recipe[]
@@ -20,7 +20,6 @@ interface GroceryListProps {
   servings: Record<string, number>
   onAddServing: (id: string) => void
   onRemoveRecipe: (id: string) => void
-  onHome?: () => void
 }
 
 export function GroceryList({
@@ -30,7 +29,6 @@ export function GroceryList({
   servings,
   onAddServing,
   onRemoveRecipe,
-  onHome,
 }: GroceryListProps) {
   // Which items are checked off (collected while shopping).
   const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -38,11 +36,30 @@ export function GroceryList({
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   // Recipe id awaiting an "add again?" confirmation (null = none open).
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  // Search text for the Add-Recipe panel.
+  const [query, setQuery] = useState('')
 
   const visibleItems = useMemo(
     () => items.filter((item) => !removed.has(itemKey(item))),
     [items, removed],
   )
+
+  // Filter the shared recipe list by name or diet tag, same idea as the
+  // calendar's recipe search.
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return recipes
+    return recipes.filter(
+      (recipe) =>
+        recipe.name.toLowerCase().includes(q) ||
+        recipe.dietaryTags.some((tag) => tag.toLowerCase().includes(q)),
+    )
+  }, [recipes, query])
+
+  // Show a handful at a time so the panel stays compact; searching narrows it.
+  const MAX_RESULTS = 8
+  const shownResults = searchResults.slice(0, MAX_RESULTS)
+  const hiddenCount = searchResults.length - shownResults.length
 
   const toggle = (key: string) => {
     setChecked((prev) => {
@@ -91,9 +108,6 @@ export function GroceryList({
         <h1>
           Grocery List <span className="subtitle">+ Week Plan</span>
         </h1>
-        <button type="button" className="home-btn" onClick={onHome}>
-          Home
-        </button>
       </header>
 
       <div className="grocery-body">
@@ -192,52 +206,68 @@ export function GroceryList({
 
           <div className="recipes">
             <h2>Add Recipe</h2>
-            <ul>
-              {recipes.map((recipe) => {
-                const count = servings[recipe.id] ?? 0
-                return (
-                  <li key={recipe.id} className="add-row">
-                    <span>
-                      {recipe.name}
-                      {count > 0 && <em className="servings"> ×{count}</em>}
-                    </span>
-                    <button
-                      type="button"
-                      className="recipe-action add"
-                      onClick={() => handlePlus(recipe.id)}
-                      aria-label={`Add ${recipe.name} to plan`}
-                    >
-                      +
-                    </button>
+            <input
+              type="search"
+              className="recipe-search"
+              placeholder="Search recipes, e.g. vegan"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {searchResults.length === 0 ? (
+              <p className="empty">No recipes match “{query}”.</p>
+            ) : (
+              <ul>
+                {shownResults.map((recipe) => {
+                  const count = servings[recipe.id] ?? 0
+                  return (
+                    <li key={recipe.id} className="add-row">
+                      <span>
+                        {recipe.name}
+                        {count > 0 && <em className="servings"> ×{count}</em>}
+                      </span>
+                      <button
+                        type="button"
+                        className="recipe-action add"
+                        onClick={() => handlePlus(recipe.id)}
+                        aria-label={`Add ${recipe.name} to plan`}
+                      >
+                        +
+                      </button>
 
-                    {confirmingId === recipe.id && (
-                      <div className="confirm-pop" role="dialog">
-                        <p>
-                          You already added {count} serving
-                          {count > 1 ? 's' : ''} of {recipe.name}. Add another?
-                        </p>
-                        <div className="confirm-actions">
-                          <button
-                            type="button"
-                            className="confirm-yes"
-                            onClick={confirmAddAgain}
-                          >
-                            Add again
-                          </button>
-                          <button
-                            type="button"
-                            className="confirm-no"
-                            onClick={() => setConfirmingId(null)}
-                          >
-                            Cancel
-                          </button>
+                      {confirmingId === recipe.id && (
+                        <div className="confirm-pop" role="dialog">
+                          <p>
+                            You already added {count} serving
+                            {count > 1 ? 's' : ''} of {recipe.name}. Add another?
+                          </p>
+                          <div className="confirm-actions">
+                            <button
+                              type="button"
+                              className="confirm-yes"
+                              onClick={confirmAddAgain}
+                            >
+                              Add again
+                            </button>
+                            <button
+                              type="button"
+                              className="confirm-no"
+                              onClick={() => setConfirmingId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {hiddenCount > 0 && (
+              <p className="more-hint">
+                +{hiddenCount} more — search to narrow
+              </p>
+            )}
           </div>
         </aside>
       </div>
