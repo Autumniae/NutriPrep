@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import "./FridgeView.css";
 
@@ -26,6 +26,56 @@ const INITIAL_ITEMS: FridgeItem[] = [
   { id: 4, name: "Baby spinach", quantity: "5 oz", category: "Produce" },
 ];
 
+const STORAGE_KEY = "nutriprep:fridge:v1";
+
+type StoredFridgeState = {
+  items: FridgeItem[];
+  selectedIds: number[];
+  groceryItemCount: number;
+};
+
+function isFridgeItem(value: unknown): value is FridgeItem {
+  if (!value || typeof value !== "object") return false;
+
+  const item = value as Partial<FridgeItem>;
+  return (
+    typeof item.id === "number" &&
+    typeof item.name === "string" &&
+    typeof item.quantity === "string" &&
+    typeof item.category === "string" &&
+    FOOD_GROUPS.includes(item.category as FoodGroup)
+  );
+}
+
+function loadStoredFridgeState(): StoredFridgeState {
+  const fallback = { items: INITIAL_ITEMS, selectedIds: [], groceryItemCount: 0 };
+  if (typeof window === "undefined") return fallback;
+
+  try {
+    const savedState = window.localStorage.getItem(STORAGE_KEY);
+    if (!savedState) return fallback;
+
+    const parsedState = JSON.parse(savedState) as Partial<StoredFridgeState>;
+    const items = Array.isArray(parsedState.items)
+      ? parsedState.items.filter(isFridgeItem)
+      : fallback.items;
+    const validItemIds = new Set(items.map((item) => item.id));
+    const selectedIds = Array.isArray(parsedState.selectedIds)
+      ? parsedState.selectedIds.filter(
+        (id): id is number => typeof id === "number" && validItemIds.has(id),
+      )
+      : [];
+    const groceryItemCount =
+      typeof parsedState.groceryItemCount === "number" && parsedState.groceryItemCount >= 0
+        ? parsedState.groceryItemCount
+        : 0;
+
+    return { items, selectedIds, groceryItemCount };
+  } catch {
+    return fallback;
+  }
+}
+
 function parseQuantity(quantity: string): { amount: number; unit: string } | null {
   const match = quantity.trim().match(/^(\d+(?:\.\d+)?|\d*\s*[¼½¾])(\s+.*)?$/);
   if (!match) return null;
@@ -45,12 +95,13 @@ function formatAmount(amount: number): string {
 }
 
 export default function FridgeView() {
-  const [items, setItems] = useState<FridgeItem[]>(INITIAL_ITEMS);
+  const [storedState] = useState<StoredFridgeState>(loadStoredFridgeState);
+  const [items, setItems] = useState<FridgeItem[]>(storedState.items);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [category, setCategory] = useState<FoodGroup>("Produce");
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [groceryItemCount, setGroceryItemCount] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<number[]>(storedState.selectedIds);
+  const [groceryItemCount, setGroceryItemCount] = useState(storedState.groceryItemCount);
   const [notice, setNotice] = useState("");
 
   const selectedCount = selectedIds.length;
@@ -58,6 +109,17 @@ export default function FridgeView() {
     () => Math.max(0, ...items.map((item) => item.id)) + 1,
     [items],
   );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ items, selectedIds, groceryItemCount }),
+      );
+    } catch {
+      // The page still works for the current session if browser storage is unavailable.
+    }
+  }, [items, selectedIds, groceryItemCount]);
 
   function addIngredient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
