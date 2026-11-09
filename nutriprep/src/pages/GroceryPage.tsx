@@ -43,10 +43,13 @@ export default function GroceryPage() {
   const addServing = (id: string) =>
     setServings((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
 
-  const removeRecipe = (id: string) =>
+  // Decrement one serving; drop the recipe from the plan when it hits zero.
+  const decrementServing = (id: string) =>
     setServings((prev) => {
       const next = { ...prev }
-      delete next[id]
+      const count = (prev[id] ?? 0) - 1
+      if (count <= 0) delete next[id]
+      else next[id] = count
       return next
     })
 
@@ -57,7 +60,7 @@ export default function GroceryPage() {
       plannedRecipes={plannedRecipes}
       servings={servings}
       onAddServing={addServing}
-      onRemoveRecipe={removeRecipe}
+      onDecrementServing={decrementServing}
     />
   )
 }

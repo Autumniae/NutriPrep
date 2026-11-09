@@ -92,6 +92,20 @@
   padding: 0;
 }
 
+/* Store-section header inside the grocery list (Produce, Dairy, ...). */
+.category-row {
+  padding: 16px 4px 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+.category-row:first-child {
+  padding-top: 4px;
+}
+
 .row {
   padding: 12px 4px;
   border-bottom: 1px solid var(--border);
@@ -223,6 +237,38 @@
   gap: 8px;
   font-size: 15px;
   color: var(--text-h);
+}
+
+/* Serving stepper in the Week Plan panel: [-] count [+] */
+.plan-name {
+  flex: 1;
+  min-width: 0;
+}
+.serving-stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.step-btn {
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+}
+.step-btn:hover {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+.step-count {
+  min-width: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .add-row {
   position: relative;
