@@ -97,7 +97,7 @@
 
 .ingredient-form {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(120px, 0.9fr) auto;
+  grid-template-columns: minmax(0, 1.3fr) minmax(80px, 0.55fr) minmax(100px, 0.7fr) minmax(120px, 0.9fr) auto;
   align-items: end;
   gap: 12px;
 }
@@ -176,7 +176,7 @@
 .ingredient-table-head,
 .ingredient-row {
   display: grid;
-  grid-template-columns: 32px minmax(130px, 1.5fr) minmax(90px, 0.8fr) minmax(90px, 0.9fr) auto;
+  grid-template-columns: 32px minmax(130px, 1.5fr) minmax(70px, 0.55fr) minmax(70px, 0.65fr) minmax(90px, 0.9fr) auto;
   align-items: center;
   column-gap: 16px;
   padding: 14px 24px;

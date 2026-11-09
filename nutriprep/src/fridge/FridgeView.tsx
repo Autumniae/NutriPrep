@@ -3,11 +3,13 @@ import type { FormEvent } from "react";
 import "./FridgeView.css";
 
 type FoodGroup = "Produce" | "Dairy" | "Protein" | "Grain"  | "Other";
+type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "tub" | "bag";
 
 type FridgeItem = {
   id: number;
   name: string;
-  quantity: string;
+  quantity: number;
+  unit: QuantityUnit;
   category: FoodGroup;
 };
 
@@ -19,11 +21,13 @@ const FOOD_GROUPS: FoodGroup[] = [
   "Other",
 ];
 
+const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "tub", "bag"];
+
 const INITIAL_ITEMS: FridgeItem[] = [
-  { id: 1, name: "Avocados", quantity: "2 whole", category: "Produce" },
-  { id: 2, name: "Greek yogurt", quantity: "1 tub", category: "Dairy" },
-  { id: 3, name: "Eggs", quantity: "2 dozen", category: "Protein" },
-  { id: 4, name: "Baby spinach", quantity: "5 oz", category: "Produce" },
+  { id: 1, name: "Avocados", quantity: 2, unit: "each", category: "Produce" },
+  { id: 2, name: "Greek yogurt", quantity: 1, unit: "tub", category: "Dairy" },
+  { id: 3, name: "Eggs", quantity: 12, unit: "each", category: "Protein" },
+  { id: 4, name: "Baby spinach", quantity: 5, unit: "oz", category: "Produce" },
 ];
 
 const STORAGE_KEY = "nutriprep:fridge:v1";
@@ -41,10 +45,44 @@ function isFridgeItem(value: unknown): value is FridgeItem {
   return (
     typeof item.id === "number" &&
     typeof item.name === "string" &&
-    typeof item.quantity === "string" &&
+    typeof item.quantity === "number" &&
+    Number.isFinite(item.quantity) &&
+    item.quantity > 0 &&
+    typeof item.unit === "string" &&
+    QUANTITY_UNITS.includes(item.unit as QuantityUnit) &&
     typeof item.category === "string" &&
     FOOD_GROUPS.includes(item.category as FoodGroup)
   );
+}
+
+function migrateLegacyItem(value: unknown): FridgeItem | null {
+  if (!value || typeof value !== "object") return null;
+
+  const item = value as {
+    id?: unknown;
+    name?: unknown;
+    quantity?: unknown;
+    category?: unknown;
+  };
+  if (
+    typeof item.id !== "number" ||
+    typeof item.name !== "string" ||
+    typeof item.quantity !== "string" ||
+    typeof item.category !== "string" ||
+    !FOOD_GROUPS.includes(item.category as FoodGroup)
+  ) {
+    return null;
+  }
+
+  const match = item.quantity.trim().match(/^(\d+(?:\.\d+)?)\s+(whole|dozen|each|oz|lb|cup|gal|tub|bag)$/);
+  if (!match) return null;
+
+  const amount = Number(match[1]);
+  const legacyUnit = match[2];
+  const quantity = legacyUnit === "dozen" ? amount * 12 : amount;
+  const unit: QuantityUnit = legacyUnit === "whole" || legacyUnit === "dozen" ? "each" : legacyUnit;
+
+  return { id: item.id, name: item.name, quantity, unit, category: item.category as FoodGroup };
 }
 
 function loadStoredFridgeState(): StoredFridgeState {
@@ -57,7 +95,9 @@ function loadStoredFridgeState(): StoredFridgeState {
 
     const parsedState = JSON.parse(savedState) as Partial<StoredFridgeState>;
     const items = Array.isArray(parsedState.items)
-      ? parsedState.items.filter(isFridgeItem)
+      ? parsedState.items
+        .map((item) => (isFridgeItem(item) ? item : migrateLegacyItem(item)))
+        .filter((item): item is FridgeItem => item !== null)
       : fallback.items;
     const validItemIds = new Set(items.map((item) => item.id));
     const selectedIds = Array.isArray(parsedState.selectedIds)
@@ -76,29 +116,12 @@ function loadStoredFridgeState(): StoredFridgeState {
   }
 }
 
-function parseQuantity(quantity: string): { amount: number; unit: string } | null {
-  const match = quantity.trim().match(/^(\d+(?:\.\d+)?|\d*\s*[¼½¾])(\s+.*)?$/);
-  if (!match) return null;
-
-  const rawAmount = match[1].replace(/\s/g, "");
-  const fractionValues: Record<string, number> = { "¼": 0.25, "½": 0.5, "¾": 0.75 };
-  const fractionMatch = rawAmount.match(/^(\d*)([¼½¾])$/);
-  const amount = fractionMatch
-    ? Number(fractionMatch[1] || 0) + fractionValues[fractionMatch[2]]
-    : Number(rawAmount);
-
-  return Number.isFinite(amount) ? { amount, unit: match[2] ?? "" } : null;
-}
-
-function formatAmount(amount: number): string {
-  return Number.isInteger(amount) ? String(amount) : String(Number(amount.toFixed(2)));
-}
-
 export default function FridgeView() {
   const [storedState] = useState<StoredFridgeState>(loadStoredFridgeState);
   const [items, setItems] = useState<FridgeItem[]>(storedState.items);
   const [name, setName] = useState("");
-  const [quantity, setQuantity] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [unit, setUnit] = useState<QuantityUnit>("each");
   const [category, setCategory] = useState<FoodGroup>("Produce");
   const [selectedIds, setSelectedIds] = useState<number[]>(storedState.selectedIds);
   const [groceryItemCount, setGroceryItemCount] = useState(storedState.groceryItemCount);
@@ -124,19 +147,20 @@ export default function FridgeView() {
   function addIngredient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedName = name.trim();
-    const trimmedQuantity = quantity.trim();
+    const numericQuantity = Number(quantity);
 
-    if (!trimmedName || !trimmedQuantity) {
-      setNotice("Add an ingredient name and quantity to continue.");
+    if (!trimmedName || !Number.isFinite(numericQuantity) || numericQuantity <= 0) {
+      setNotice("Add an ingredient name and a quantity greater than zero to continue.");
       return;
     }
 
     setItems((currentItems) => [
       ...currentItems,
-      { id: nextId, name: trimmedName, quantity: trimmedQuantity, category },
+      { id: nextId, name: trimmedName, quantity: numericQuantity, unit, category },
     ]);
     setName("");
-    setQuantity("");
+    setQuantity("1");
+    setUnit("each");
     setCategory("Produce");
     setNotice(`${trimmedName} is now in your fridge.`);
   }
@@ -154,21 +178,15 @@ export default function FridgeView() {
     const item = items.find((currentItem) => currentItem.id === id);
     if (!item) return;
 
-    const parsed = parseQuantity(item.quantity);
-    if (!parsed) {
-      setNotice(`Start ${item.name}'s quantity with a number to use the quantity controls.`);
-      return;
-    }
+    if (change === -1 && item.quantity <= 1) return;
 
-    if (change === -1 && parsed.amount <= 1) return;
-
-    const updatedQuantity = `${formatAmount(parsed.amount + change)}${parsed.unit}`;
+    const updatedQuantity = item.quantity + change;
     setItems((currentItems) =>
       currentItems.map((currentItem) =>
         currentItem.id === id ? { ...currentItem, quantity: updatedQuantity } : currentItem,
       ),
     );
-    setNotice(`${item.name} updated to ${updatedQuantity}.`);
+    setNotice(`${item.name} updated to ${updatedQuantity} ${item.unit}.`);
   }
 
   function addSelectedToGroceryList() {
@@ -200,7 +218,7 @@ export default function FridgeView() {
       <section className="ingredient-entry" aria-labelledby="add-ingredient-heading">
         <div>
           <h2 id="add-ingredient-heading">Add an ingredient</h2>
-          <p>Use a simple quantity like “1 oz”, “½ gal”, or “2 dozen”.</p>
+          <p>Store the number and unit separately for more reliable inventory updates.</p>
         </div>
         <form className="ingredient-form" onSubmit={addIngredient}>
           <label>
@@ -214,10 +232,21 @@ export default function FridgeView() {
           <label>
             Quantity
             <input
+              type="number"
+              min="1"
+              step="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              placeholder="e.g. 1 lb"
+              placeholder="e.g. 12"
             />
+          </label>
+          <label>
+            Unit
+            <select value={unit} onChange={(event) => setUnit(event.target.value as QuantityUnit)}>
+              {QUANTITY_UNITS.map((quantityUnit) => (
+                <option key={quantityUnit}>{quantityUnit}</option>
+              ))}
+            </select>
           </label>
           <label>
             Food group
@@ -246,17 +275,12 @@ export default function FridgeView() {
               <span />
               <span>Ingredient</span>
               <span>Quantity</span>
+              <span>Unit</span>
               <span>Food group</span>
               <span>Adjust</span>
             </div>
             {items.map((item) => (
               <div className="ingredient-row" key={item.id} role="listitem">
-                {(() => {
-                  const parsedQuantity = parseQuantity(item.quantity);
-                  const cannotDecrease = !parsedQuantity || parsedQuantity.amount <= 1;
-
-                  return (
-                    <>
                 <label className="ingredient-checkbox">
                   <input
                     type="checkbox"
@@ -266,13 +290,14 @@ export default function FridgeView() {
                   />
                 </label>
                 <strong>{item.name}</strong>
-                <span>{item.quantity}</span>
+                <span className="item-quantity">{item.quantity}</span>
+                <span className="unit-label">{item.unit}</span>
                 <span className="food-group-tag">{item.category}</span>
                 <div className="quantity-controls" aria-label={`Adjust ${item.name} quantity`}>
                   <button
                     type="button"
                     onClick={() => adjustQuantity(item.id, -1)}
-                    disabled={cannotDecrease}
+                    disabled={item.quantity <= 1}
                     aria-label={`Decrease ${item.name} quantity`}
                   >
                     −
@@ -280,15 +305,11 @@ export default function FridgeView() {
                   <button
                     type="button"
                     onClick={() => adjustQuantity(item.id, 1)}
-                    disabled={!parsedQuantity}
                     aria-label={`Increase ${item.name} quantity`}
                   >
                     +
                   </button>
                 </div>
-                    </>
-                  );
-                })()}
               </div>
             ))}
           </div>
