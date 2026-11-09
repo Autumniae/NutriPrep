@@ -225,3 +225,245 @@ body {
 .source-wrapper {
   margin-top: 15px;
 }
+
+
+.random-button-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.add-recipe-button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 6px;
+  background-color: #4a8f68;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.add-recipe-button:hover {
+  background-color: #36734f;
+}
+
+
+.custom-recipe-label {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background-color: #e0f0e5;
+  color: #36734f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+
+.add-recipe-modal {
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.add-recipe-modal h2 {
+  margin-bottom: 20px;
+}
+
+.add-recipe-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.add-recipe-modal label {
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.add-recipe-modal input,
+.add-recipe-modal textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.add-recipe-modal textarea {
+  resize: vertical;
+}
+
+.add-recipe-modal h3 {
+  margin-top: 18px;
+  margin-bottom: 5px;
+}
+
+.ingredient-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ingredient-input-row input {
+  min-width: 0;
+  flex: 1;
+}
+
+.remove-ingredient-button {
+  border: none;
+  background: none;
+  color: #d9534f;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.add-ingredient-button {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border: 1px solid #4a8f68;
+  border-radius: 5px;
+  background: transparent;
+  color: #4a8f68;
+  cursor: pointer;
+}
+
+.add-ingredient-button:hover {
+  background-color: #eaf4ed;
+}
+
+.save-recipe-button {
+  margin-top: 20px;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background-color: #4a8f68;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.save-recipe-button:hover {
+  background-color: #36734f;
+}
+
+.delete-recipe-button {
+  margin-top: 20px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 5px;
+  background-color: #d9534f;
+  color: white;
+  cursor: pointer;
+}
+
+.delete-recipe-button:hover {
+  background-color: #bd3733;
+}
+
+@media (max-width: 600px) {
+  .random-button-container {
+    flex-direction: column;
+  }
+
+  .random-button-container button {
+    width: 100%;
+  }
+
+  .ingredient-input-row {
+    flex-wrap: wrap;
+  }
+
+  .add-recipe-modal {
+    width: 95%;
+  }
+}
+
+.recipe-card-image {
+  position: relative;
+  cursor: pointer;
+}
+
+.recipe-card-image img {
+  width: 100%;
+  display: block;
+}
+
+.favorite-heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #555;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s, color 0.2s;
+}
+
+.favorite-heart:hover {
+  transform: scale(1.15);
+}
+
+.favorite-heart.favorited {
+  color: #e63946;
+}
+
+.favorites-button {
+  padding: 12px 20px;
+  border: 1px solid #e63946;
+  border-radius: 6px;
+  background: white;
+  color: #e63946;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.favorites-button:hover,
+.favorites-button.active {
+  background: #e63946;
+  color: white;
+}
+
+.favorites-heading {
+  text-align: center;
+  margin: 25px 0;
+}
+
+.modal-favorite-button {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid #e63946;
+  border-radius: 6px;
+  background: white;
+  color: #e63946;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.modal-favorite-button.favorited {
+  background: #e63946;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .favorite-heart {
+    width: 34px;
+    height: 34px;
+  }
+}
