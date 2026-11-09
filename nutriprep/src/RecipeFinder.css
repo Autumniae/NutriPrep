@@ -6,6 +6,10 @@
   box-sizing: border-box;
 }
 
+h1{
+  color: #2e7d32
+}
+
 body {
   font-family: "Poppins", sans-serif;
   line-height: 1.7;
@@ -68,7 +72,7 @@ body {
   padding: 10px 25px;
   font-size: 0.95rem;
   font-weight: 600;
-  background-color: #ff9800;
+  background-color: #4caf50;
   border: none;
   color: white;
   border-radius: 8px;

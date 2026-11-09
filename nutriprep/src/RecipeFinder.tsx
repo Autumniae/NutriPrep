@@ -162,7 +162,7 @@ export default function RecipeFinder() {
       >
         <input
           type="text"
-          placeholder="Search by name (eg. 'carrot')"
+          placeholder="Search for recipe"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
