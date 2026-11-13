@@ -12,7 +12,6 @@ export default function App() {
       <Routes>
         <Route path="/" element={<h1>Home</h1>} />
         <Route path="/calendar" element={<CalendarView />} />
-        <Route path="/grocery" element={<h1>Grocery List (coming soon)</h1>} />
         <Route path="/recipe" element={<RecipeFinder />} />
         <Route path="/grocery" element={<GroceryPage />} />
       </Routes>
