@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import type { Recipe } from '../types'
 import type { ShoppingItem } from '../logic/shopping'
 import { formatBuy, formatNeed } from '../logic/shopping'
+import { groupByCategory } from '../logic/categories'
 import { normalizeName, normalizeUnit } from '../logic/groceryList'
 import './GroceryList.css'
 
@@ -19,7 +20,7 @@ interface GroceryListProps {
   // How many servings of each recipe id are in the plan.
   servings: Record<string, number>
   onAddServing: (id: string) => void
-  onRemoveRecipe: (id: string) => void
+  onDecrementServing: (id: string) => void
 }
 
 export function GroceryList({
@@ -28,7 +29,7 @@ export function GroceryList({
   plannedRecipes,
   servings,
   onAddServing,
-  onRemoveRecipe,
+  onDecrementServing,
 }: GroceryListProps) {
   // Which items are checked off (collected while shopping).
   const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -43,6 +44,9 @@ export function GroceryList({
     () => items.filter((item) => !removed.has(itemKey(item))),
     [items, removed],
   )
+
+  // Group the visible items into store sections (Produce, Dairy, ...).
+  const groups = useMemo(() => groupByCategory(visibleItems), [visibleItems])
 
   // Filter the shared recipe list by name or diet tag, same idea as the
   // calendar's recipe search.
@@ -125,24 +129,32 @@ export function GroceryList({
             </p>
           ) : (
             <ul className="list">
-              {visibleItems.map((item) => {
-                const key = itemKey(item)
-                const isChecked = checked.has(key)
-                return (
-                  <li key={key} className={isChecked ? 'row checked' : 'row'}>
-                    <input
-                      type="checkbox"
-                      className="col-check"
-                      checked={isChecked}
-                      onChange={() => toggle(key)}
-                      aria-label={`Mark ${item.name} as collected`}
-                    />
-                    <span className="col-name">{item.name}</span>
-                    <span className="col-buy">{formatBuy(item)}</span>
-                    <span className="col-need">{formatNeed(item)}</span>
-                  </li>
-                )
-              })}
+              {groups.map((group) => (
+                <Fragment key={group.category}>
+                  <li className="category-row">{group.category}</li>
+                  {group.items.map((item) => {
+                    const key = itemKey(item)
+                    const isChecked = checked.has(key)
+                    return (
+                      <li
+                        key={key}
+                        className={isChecked ? 'row checked' : 'row'}
+                      >
+                        <input
+                          type="checkbox"
+                          className="col-check"
+                          checked={isChecked}
+                          onChange={() => toggle(key)}
+                          aria-label={`Mark ${item.name} as collected`}
+                        />
+                        <span className="col-name">{item.name}</span>
+                        <span className="col-buy">{formatBuy(item)}</span>
+                        <span className="col-need">{formatNeed(item)}</span>
+                      </li>
+                    )
+                  })}
+                </Fragment>
+              ))}
             </ul>
           )}
 
@@ -181,22 +193,27 @@ export function GroceryList({
                 {plannedRecipes.map((recipe) => {
                   const count = servings[recipe.id] ?? 0
                   return (
-                    <li key={recipe.id}>
-                      <span>
-                        {recipe.name}
-                        <em className="servings">
-                          {' '}
-                          · {count} serving{count > 1 ? 's' : ''}
-                        </em>
-                      </span>
-                      <button
-                        type="button"
-                        className="recipe-action remove"
-                        onClick={() => onRemoveRecipe(recipe.id)}
-                        aria-label={`Remove ${recipe.name} from plan`}
-                      >
-                        ×
-                      </button>
+                    <li key={recipe.id} className="plan-row">
+                      <span className="plan-name">{recipe.name}</span>
+                      <div className="serving-stepper">
+                        <button
+                          type="button"
+                          className="step-btn"
+                          onClick={() => onDecrementServing(recipe.id)}
+                          aria-label={`Fewer servings of ${recipe.name}`}
+                        >
+                          −
+                        </button>
+                        <span className="step-count">{count}</span>
+                        <button
+                          type="button"
+                          className="step-btn"
+                          onClick={() => onAddServing(recipe.id)}
+                          aria-label={`More servings of ${recipe.name}`}
+                        >
+                          +
+                        </button>
+                      </div>
                     </li>
                   )
                 })}
