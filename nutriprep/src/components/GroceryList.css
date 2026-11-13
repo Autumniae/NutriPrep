@@ -1,0 +1,343 @@
+/* Grocery List + Week Plan screen. Reuses the design tokens from index.css
+   (--text, --bg, --border, --accent, --shadow) so it matches the rest of the
+   app in both light and dark mode. */
+
+.grocery-screen {
+  text-align: left;
+  padding: 24px 32px 48px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.grocery-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.grocery-header h1 {
+  font-size: 40px;
+  margin: 8px 0 24px;
+  letter-spacing: -1px;
+}
+
+.grocery-header .subtitle {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.home-btn {
+  flex: none;
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  color: var(--text-h);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.home-btn:hover {
+  background: var(--accent-border);
+}
+
+/* Two columns: the list on the left, the action/recipe sidebar on the right. */
+.grocery-body {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .grocery-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- List panel ---- */
+.list-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 20px 16px;
+  box-shadow: var(--shadow);
+}
+
+.list-head,
+.row {
+  display: grid;
+  grid-template-columns: 28px 1fr 90px 72px;
+  align-items: center;
+  gap: 12px;
+}
+
+.list-head {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.list-head .col-buy,
+.list-head .col-need {
+  text-align: right;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Store-section header inside the grocery list (Produce, Dairy, ...). */
+.category-row {
+  padding: 16px 4px 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+.category-row:first-child {
+  padding-top: 4px;
+}
+
+.row {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.row:last-child {
+  border-bottom: none;
+}
+
+.row .col-name {
+  color: var(--text-h);
+}
+.row .col-buy {
+  text-align: right;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+.row .col-need {
+  text-align: right;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Checked-off (collected) rows are dimmed and struck through. */
+.row.checked .col-name {
+  text-decoration: line-through;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.col-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.count {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.empty {
+  color: var(--text);
+  padding: 16px 4px;
+  font-size: 15px;
+}
+
+/* ---- Sidebar ---- */
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.actions button {
+  font: inherit;
+  font-size: 15px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  transition: border-color 0.2s;
+}
+.actions button:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+.actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.delete-btn {
+  color: var(--text-h);
+  font-weight: 500;
+}
+
+.recipes {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.recipes h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.recipe-search {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+.recipe-search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.more-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text);
+}
+.recipes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recipes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--text-h);
+}
+
+/* Serving stepper in the Week Plan panel: [-] count [+] */
+.plan-name {
+  flex: 1;
+  min-width: 0;
+}
+.serving-stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.step-btn {
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+}
+.step-btn:hover {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+.step-count {
+  min-width: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.add-row {
+  position: relative;
+}
+.servings {
+  font-style: normal;
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* "Add again?" confirmation popup, anchored to its recipe row. */
+.confirm-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  width: 220px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.confirm-pop p {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-h);
+  margin-bottom: 10px;
+}
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+.confirm-actions button {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+.confirm-actions button:hover {
+  border-color: var(--accent-border);
+}
+.confirm-yes {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  font-weight: 500;
+}
+.recipe-action {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 18px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.recipe-action:hover {
+  background: var(--accent-bg);
+  color: var(--text-h);
+  border-color: var(--accent-border);
+}
+.recipe-action.add {
+  color: var(--text-h);
+  font-weight: 600;
+}

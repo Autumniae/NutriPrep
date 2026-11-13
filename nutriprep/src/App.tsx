@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { Routes, Route } from "react-router-dom";
+import NavBar from "./NavBar/NavBar";
 import CalendarView from "./calendar_view/CalendarView";
-import FridgeView from "./fridge/FridgeView";
+import GroceryPage from "./pages/GroceryPage";
 import "./App.css";
+import RecipeFinder from "./RecipeFinder";
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname);
@@ -20,14 +22,14 @@ export default function App() {
 
   return (
     <>
-      <nav className="navbar" aria-label="Main navigation">
-        <a className="navbar-logo" href="/fridge" onClick={(event) => navigate(event, "/fridge")}>NutriPrep</a>
-        <a href="/calendar" className={path === "/calendar" ? "active" : ""} onClick={(event) => navigate(event, "/calendar")}>Calendar</a>
-        <a href="/recipe" onClick={(event) => navigate(event, "/recipe")}>Recipe Planner</a>
-        <a href="/grocery" onClick={(event) => navigate(event, "/grocery")}>Grocery List</a>
-        <a href="/fridge" className={path === "/fridge" || path === "/" ? "active" : ""} onClick={(event) => navigate(event, "/fridge")}>My Fridge</a>
-      </nav>
-      {path === "/calendar" ? <CalendarView /> : <FridgeView />}
+      <NavBar />
+      <Routes>
+        <Route path="/" element={<h1>Home</h1>} />
+        <Route path="/calendar" element={<CalendarView />} />
+        <Route path="/grocery" element={<h1>Grocery List (coming soon)</h1>} />
+        <Route path="/recipe" element={<RecipeFinder />} />
+        <Route path="/grocery" element={<GroceryPage />} />
+      </Routes>
     </>
   );
 }
