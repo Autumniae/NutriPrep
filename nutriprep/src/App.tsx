@@ -1,9 +1,11 @@
 import { Routes, Route } from "react-router-dom";
 import NavBar from "./NavBar/NavBar";
 import CalendarView from "./calendar_view/CalendarView";
-import GroceryPage from "./pages/GroceryPage";
+import GroceryList from "./pages/GroceryPage";
+import FridgeView from "./fridge/FridgeView";
 import "./App.css";
 import RecipeFinder from "./RecipeFinder";
+import { useEffect, useState } from "react";
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname);
@@ -27,7 +29,8 @@ export default function App() {
         <Route path="/" element={<h1>Home</h1>} />
         <Route path="/calendar" element={<CalendarView />} />
         <Route path="/recipe" element={<RecipeFinder />} />
-        <Route path="/grocery" element={<GroceryPage />} />
+        <Route path="/grocery" element={<GroceryList />} />
+        <Route path="/fridge" element={<FridgeView />} />
       </Routes>
     </>
   );

@@ -8,6 +8,7 @@ export default function NavBar() {
       <NavLink to="/calendar">Calendar</NavLink>
       <NavLink to="/recipe">Recipe Planner</NavLink>
       <NavLink to="/grocery">Grocery List</NavLink>
+      <NavLink to="/fridge">Fridge View</NavLink>
     </nav>
   );
 }
