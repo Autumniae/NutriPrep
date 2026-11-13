@@ -6,6 +6,20 @@ import "./App.css";
 import RecipeFinder from "./RecipeFinder";
 
 export default function App() {
+  const [path, setPath] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const onPopState = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function navigate(event: React.MouseEvent<HTMLAnchorElement>, destination: string) {
+    event.preventDefault();
+    window.history.pushState({}, "", destination);
+    setPath(destination);
+  }
+
   return (
     <>
       <NavBar />
