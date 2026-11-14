@@ -36,7 +36,8 @@ export function toShoppingItems(items: GroceryItem[]): ShoppingItem[] {
 
 // Format the "Buy" column, e.g. "1 dozen", "2 sticks", "3" (individual), "—".
 export function formatBuy(item: ShoppingItem): string {
-  if (item.buyCount === null) return '—'
+  // No standard package size for this ingredient — just buy what's needed.
+  if (item.buyCount === null) return formatNeed(item)
   if (!item.buyLabel) return String(item.buyCount)
   // Naive pluralization is fine for these labels; "dozen" stays "dozen".
   const label =
