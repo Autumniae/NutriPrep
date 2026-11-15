@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import "./RecipeFinder.css";
+import { AddToGroceryButton } from "./components/AddToGroceryButton";
 
 const SEARCH_API_URL =
   "https://www.themealdb.com/api/json/v1/1/search.php?s=";
@@ -710,6 +711,8 @@ export default function RecipeFinder() {
                   ? "♥ Remove from Favorites"
                   : "♡ Add to Favorites"}
               </button>
+
+              <AddToGroceryButton recipe={selectedRecipe} />
 
               {selectedRecipe.idMeal.startsWith("custom-") && (
                 <button

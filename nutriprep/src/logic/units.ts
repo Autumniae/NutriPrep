@@ -39,6 +39,7 @@ const UNITS: Record<string, UnitDef> = {
   '': { family: 'count', inBase: 1 },
   each: { family: 'count', inBase: 1 },
   slice: { family: 'count', inBase: 1 },
+  clove: { family: 'count', inBase: 1 },
   dozen: { family: 'count', inBase: 12 },
 }
 

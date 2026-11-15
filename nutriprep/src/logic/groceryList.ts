@@ -42,12 +42,19 @@ export function buildGroceryList(recipes: Recipe[]): GroceryItem[] {
       const existing = combined.get(key)
       if (existing) {
         existing.quantity += ingredient.quantity
+        if (ingredient.source) {
+          existing.recipes = existing.recipes ?? []
+          if (!existing.recipes.includes(ingredient.source)) {
+            existing.recipes.push(ingredient.source)
+          }
+        }
       } else {
         // Keep the first-seen original spelling for display.
         combined.set(key, {
           name: ingredient.name.trim(),
           quantity: ingredient.quantity,
           unit: ingredient.unit.trim(),
+          ...(ingredient.source ? { recipes: [ingredient.source] } : {}),
         })
       }
     }

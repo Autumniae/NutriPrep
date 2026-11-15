@@ -19,6 +19,9 @@ export interface Ingredient {
   // Standardized unit, e.g. 'cup', 'tbsp', 'g'. Empty string for countable,
   // unitless items such as "1 onion" or "3 eggs".
   unit: string
+  // Optional name of the recipe this ingredient came from (for the "needed for"
+  // column on the grocery list).
+  source?: string
 }
 
 export interface Recipe {
@@ -36,4 +39,6 @@ export interface GroceryItem {
   name: string
   quantity: number
   unit: string
+  // Recipes that need this ingredient (deduped), if known.
+  recipes?: string[]
 }

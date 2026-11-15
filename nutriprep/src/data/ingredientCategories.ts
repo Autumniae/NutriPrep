@@ -68,6 +68,8 @@ export const INGREDIENT_CATEGORY: Record<string, Category> = {
   bread: 'Grains',
   pasta: 'Grains',
 
+  // (keyword fallbacks below handle anything not listed here, e.g. API recipes)
+
   // Pantry
   'soy sauce': 'Pantry',
   'vegetable broth': 'Pantry',
@@ -83,3 +85,46 @@ export const INGREDIENT_CATEGORY: Record<string, Category> = {
   nuts: 'Pantry',
   hummus: 'Pantry',
 }
+
+// Keyword fallbacks for ingredients not in the exact map above (e.g. arbitrary
+// recipes from the API). Checked in this order; the first category with a
+// matching keyword (as a substring of the name) wins. Heuristic — not perfect,
+// but far better than everything landing in "Other".
+export const CATEGORY_KEYWORDS: [Category, string[]][] = [
+  [
+    'Dairy',
+    ['milk', 'cheese', 'cream', 'butter', 'yogurt', 'yoghurt', 'mozzarella',
+      'parmesan', 'cheddar', 'feta', 'ricotta', 'custard', 'ghee'],
+  ],
+  [
+    'Protein',
+    ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'bacon', 'sausage', 'ham',
+      'steak', 'mince', 'fish', 'salmon', 'tuna', 'cod', 'prawn', 'shrimp',
+      'egg', 'tofu', 'bean', 'lentil', 'chickpea', 'almond', 'peanut',
+      'cashew', 'walnut', 'nut'],
+  ],
+  [
+    'Grains',
+    ['rice', 'pasta', 'noodle', 'spaghetti', 'bread', 'flour', 'oat', 'cereal',
+      'tortilla', 'bun', 'roll', 'cracker', 'couscous', 'quinoa', 'barley',
+      'dough', 'breadcrumb', 'macaroni'],
+  ],
+  [
+    'Produce',
+    ['tomato', 'onion', 'garlic', 'carrot', 'spinach', 'lettuce', 'potato',
+      'mushroom', 'cucumber', 'broccoli', 'celery', 'cabbage', 'lemon', 'lime',
+      'apple', 'banana', 'berry', 'orange', 'avocado', 'ginger', 'basil',
+      'cilantro', 'coriander', 'parsley', 'mint', 'thyme', 'scallion', 'leek',
+      'zucchini', 'courgette', 'eggplant', 'aubergine', 'corn', 'pea',
+      'pepper', 'chili', 'chilli', 'kale', 'shallot', 'herb', 'fruit',
+      'vegetable'],
+  ],
+  [
+    'Pantry',
+    ['oil', 'vinegar', 'sauce', 'soy', 'sugar', 'salt', 'stock', 'broth',
+      'paste', 'honey', 'syrup', 'jam', 'mustard', 'ketchup', 'mayonnaise',
+      'powder', 'extract', 'seed', 'wine', 'water', 'baking', 'yeast',
+      'cornstarch', 'cornflour', 'gelatin', 'chocolate', 'cocoa', 'vanilla',
+      'cinnamon', 'cumin', 'paprika', 'curry', 'spice', 'seasoning'],
+  ],
+]

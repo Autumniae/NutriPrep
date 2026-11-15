@@ -1,343 +1,245 @@
-/* Grocery List + Week Plan screen. Reuses the design tokens from index.css
-   (--text, --bg, --border, --accent, --shadow) so it matches the rest of the
-   app in both light and dark mode. */
+/* Cute grocery-list theme — scoped to .grocery-screen so it only styles this
+   screen and never affects teammates' pages. */
 
 .grocery-screen {
+  --g-green: #3f9142;
+  --g-green-soft: #eaf5ea;
+  --g-cream: #fbf7f0;
+  --g-ink: #2c2b2a;
+  --g-muted: #8a8f88;
+  --g-line: #eee9e0;
+
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
   text-align: left;
-  padding: 24px 32px 48px;
-  width: 100%;
-  box-sizing: border-box;
+  /* Inherit the app's font (same as the navbar) rather than overriding it. */
+  font-family: inherit;
+  color: var(--g-ink);
 }
 
+/* ---- Header ---- */
 .grocery-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  text-align: center;
+  margin-bottom: 18px;
 }
-
 .grocery-header h1 {
-  font-size: 40px;
-  margin: 8px 0 24px;
-  letter-spacing: -1px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--g-ink);
+  margin: 0;
 }
-
-.grocery-header .subtitle {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.home-btn {
-  flex: none;
-  font: inherit;
-  font-size: 15px;
-  padding: 8px 20px;
-  border-radius: 999px;
-  color: var(--text-h);
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.home-btn:hover {
-  background: var(--accent-border);
-}
-
-/* Two columns: the list on the left, the action/recipe sidebar on the right. */
-.grocery-body {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 24px;
-  align-items: start;
-}
-
-@media (max-width: 760px) {
-  .grocery-body {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ---- List panel ---- */
-.list-panel {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 20px 16px;
-  box-shadow: var(--shadow);
-}
-
-.list-head,
-.row {
-  display: grid;
-  grid-template-columns: 28px 1fr 90px 72px;
-  align-items: center;
-  gap: 12px;
-}
-
-.list-head {
+/* ---- Week plan note ---- */
+.week-plan-note {
+  background: var(--g-green-soft);
+  color: #2f6b31;
+  border-radius: 14px;
+  padding: 12px 16px;
   font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text);
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--border);
-}
-.list-head .col-buy,
-.list-head .col-need {
-  text-align: right;
+  margin-bottom: 18px;
+  text-align: center;
 }
 
+/* ---- List card ---- */
+.list-card {
+  background: #fff;
+  border: 1px solid var(--g-line);
+  border-radius: 22px;
+  padding: 10px 18px 20px;
+  box-shadow: 0 10px 30px rgba(63, 145, 66, 0.07);
+}
+
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 2px 8px;
+  border-bottom: 1px dashed var(--g-line);
+  margin-bottom: 6px;
+}
+.collected-pill {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--g-green);
+  background: var(--g-green-soft);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pill-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--g-line);
+  background: #fff;
+  color: var(--g-ink);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pill-btn:hover:not(:disabled) {
+  border-color: var(--g-green);
+  color: var(--g-green);
+}
+.pill-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pill-btn.danger:hover {
+  border-color: #e06a6a;
+  color: #e06a6a;
+}
+
+/* ---- Category sections ---- */
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--g-green);
+  margin: 18px 0 6px;
+}
+.category-icon {
+  font-size: 18px;
+}
+
+/* ---- Rows ---- */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-/* Store-section header inside the grocery list (Produce, Dairy, ...). */
-.category-row {
-  padding: 16px 4px 6px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  font-weight: 600;
-  color: var(--accent);
-  border-bottom: 1px solid var(--border);
-}
-.category-row:first-child {
-  padding-top: 4px;
-}
-
-.row {
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--border);
-}
-.row:last-child {
-  border-bottom: none;
-}
-
-.row .col-name {
-  color: var(--text-h);
-}
-.row .col-buy {
-  text-align: right;
-  color: var(--text-h);
-  font-variant-numeric: tabular-nums;
-}
-.row .col-need {
-  text-align: right;
-  color: var(--text);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Checked-off (collected) rows are dimmed and struck through. */
-.row.checked .col-name {
-  text-decoration: line-through;
-  color: var(--text);
-  opacity: 0.6;
-}
-
-.col-check {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.count {
-  margin-top: 12px;
-  font-size: 14px;
-  color: var(--text);
-}
-
-.empty {
-  color: var(--text);
-  padding: 16px 4px;
-  font-size: 15px;
-}
-
-/* ---- Sidebar ---- */
-.side-panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.actions button {
-  font: inherit;
-  font-size: 15px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  transition: border-color 0.2s;
-}
-.actions button:hover:not(:disabled) {
-  border-color: var(--accent-border);
-}
-.actions button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.delete-btn {
-  color: var(--text-h);
-  font-weight: 500;
-}
-
-.recipes {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: var(--shadow);
-}
-.recipes h2 {
-  font-size: 18px;
-  margin-bottom: 12px;
-}
-.recipe-search {
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: 14px;
-  padding: 8px 10px;
-  margin-bottom: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text-h);
-}
-.recipe-search:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.more-hint {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--text);
-}
-.recipes ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.recipes li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 15px;
-  color: var(--text-h);
-}
-
-/* Serving stepper in the Week Plan panel: [-] count [+] */
-.plan-name {
-  flex: 1;
-  min-width: 0;
-}
-.serving-stepper {
-  flex: none;
-  display: flex;
-  align-items: center;
   gap: 6px;
 }
-.step-btn {
-  width: 24px;
-  height: 24px;
-  line-height: 1;
-  font-size: 16px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text-h);
-  cursor: pointer;
+.row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--g-cream);
+  transition: background 0.15s;
 }
-.step-btn:hover {
-  background: var(--accent-bg);
-  border-color: var(--accent-border);
+.row:hover {
+  background: #f3efe6;
 }
-.step-count {
-  min-width: 16px;
-  text-align: center;
+.row.checked {
+  background: #f4f6f3;
+}
+.row .col-name {
+  font-size: 15px;
+  text-transform: capitalize;
+  color: var(--g-ink);
+}
+.row.checked .col-name {
+  text-decoration: line-through;
+  color: var(--g-muted);
+}
+.row .col-qty {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--g-green);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.add-row {
-  position: relative;
+.row .col-need {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  color: var(--g-muted);
 }
-.servings {
-  font-style: normal;
-  color: var(--text);
-  font-size: 13px;
+.row .col-recipes {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--g-green);
 }
 
-/* "Add again?" confirmation popup, anchored to its recipe row. */
-.confirm-pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 10;
-  width: 220px;
-  padding: 12px;
-  background: var(--bg);
-  border: 1px solid var(--accent-border);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
+/* ---- Cute rounded checkbox ---- */
+.row-check {
+  position: relative;
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
 }
-.confirm-pop p {
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text-h);
+.row-check input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.checkmark {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  border: 2px solid #d4e5d4;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.row-check input:checked + .checkmark {
+  background: var(--g-green);
+  border-color: var(--g-green);
+}
+.row-check input:checked + .checkmark::after {
+  content: '✓';
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.row-check input:focus-visible + .checkmark {
+  outline: 2px solid var(--g-green);
+  outline-offset: 2px;
+}
+
+/* ---- Empty state ---- */
+.grocery-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--g-muted);
+}
+.grocery-empty-emoji {
+  font-size: 48px;
   margin-bottom: 10px;
 }
-.confirm-actions {
-  display: flex;
-  gap: 8px;
-}
-.confirm-actions button {
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-}
-.confirm-actions button:hover {
-  border-color: var(--accent-border);
-}
-.confirm-yes {
-  background: var(--accent-bg);
-  border-color: var(--accent-border);
-  font-weight: 500;
-}
-.recipe-action {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  line-height: 1;
+.grocery-empty p {
   font-size: 18px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-.recipe-action:hover {
-  background: var(--accent-bg);
-  color: var(--text-h);
-  border-color: var(--accent-border);
-}
-.recipe-action.add {
-  color: var(--text-h);
   font-weight: 600;
+  color: var(--g-ink);
+  margin: 0 0 4px;
+}
+.grocery-empty span {
+  font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .grocery-screen {
+    --g-cream: #24262a;
+    --g-ink: #e9ece7;
+    --g-muted: #9aa09a;
+    --g-line: #33363b;
+    --g-green-soft: rgba(63, 145, 66, 0.18);
+  }
+  .list-card {
+    background: #1b1d21;
+  }
+  .checkmark {
+    background: #1b1d21;
+    border-color: #3a4a3a;
+  }
 }

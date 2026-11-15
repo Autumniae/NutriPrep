@@ -2,12 +2,23 @@ import { normalizeName } from './groceryList'
 import type { ShoppingItem } from './shopping'
 import {
   CATEGORY_ORDER,
+  CATEGORY_KEYWORDS,
   INGREDIENT_CATEGORY,
   type Category,
 } from '../data/ingredientCategories'
 
 export function categoryOf(name: string): Category {
-  return INGREDIENT_CATEGORY[normalizeName(name)] ?? 'Other'
+  const n = normalizeName(name)
+  // Exact match first (hand-curated), then keyword fallback for API ingredients.
+  if (INGREDIENT_CATEGORY[n]) return INGREDIENT_CATEGORY[n]
+  // Match a keyword at a word boundary (so "tomato" matches "tomatoes" but
+  // "corn" does NOT match "unicorn").
+  for (const [category, keywords] of CATEGORY_KEYWORDS) {
+    if (keywords.some((keyword) => new RegExp(`\\b${keyword}`).test(n))) {
+      return category
+    }
+  }
+  return 'Other'
 }
 
 export interface CategoryGroup {
