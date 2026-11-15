@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import "./FridgeView.css";
 
-type FoodGroup = "Produce" | "Dairy" | "Protein" | "Grain"  | "Other";
-type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "tub" | "bag";
+// @TODO normalize to categories.ts matching
+type FoodGroup = "Produce" | "Dairy" | "Protein" | "Grain"  | "Pantry" | "Other";
+type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "g" | "tsp" | "tbsp";
 
 type FridgeItem = {
   id: number;
@@ -18,14 +19,15 @@ const FOOD_GROUPS: FoodGroup[] = [
   "Dairy",
   "Protein",
   "Grain",
+  "Pantry",
   "Other",
 ];
 
-const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "tub", "bag"];
+const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "g", "tsp", "tbsp"];
 
 const INITIAL_ITEMS: FridgeItem[] = [
   { id: 1, name: "Avocados", quantity: 2, unit: "each", category: "Produce" },
-  { id: 2, name: "Greek yogurt", quantity: 1, unit: "tub", category: "Dairy" },
+  { id: 2, name: "Greek yogurt", quantity: 12, unit: "oz", category: "Dairy" },
   { id: 3, name: "Eggs", quantity: 12, unit: "each", category: "Protein" },
   { id: 4, name: "Baby spinach", quantity: 5, unit: "oz", category: "Produce" },
 ];
@@ -55,36 +57,6 @@ function isFridgeItem(value: unknown): value is FridgeItem {
   );
 }
 
-function migrateLegacyItem(value: unknown): FridgeItem | null {
-  if (!value || typeof value !== "object") return null;
-
-  const item = value as {
-    id?: unknown;
-    name?: unknown;
-    quantity?: unknown;
-    category?: unknown;
-  };
-  if (
-    typeof item.id !== "number" ||
-    typeof item.name !== "string" ||
-    typeof item.quantity !== "string" ||
-    typeof item.category !== "string" ||
-    !FOOD_GROUPS.includes(item.category as FoodGroup)
-  ) {
-    return null;
-  }
-
-  const match = item.quantity.trim().match(/^(\d+(?:\.\d+)?)\s+(whole|dozen|each|oz|lb|cup|gal|tub|bag)$/);
-  if (!match) return null;
-
-  const amount = Number(match[1]);
-  const legacyUnit = match[2];
-  const quantity = legacyUnit === "dozen" ? amount * 12 : amount;
-  const unit: QuantityUnit = legacyUnit === "whole" || legacyUnit === "dozen" ? "each" : legacyUnit;
-
-  return { id: item.id, name: item.name, quantity, unit, category: item.category as FoodGroup };
-}
-
 function loadStoredFridgeState(): StoredFridgeState {
   const fallback = { items: INITIAL_ITEMS, selectedIds: [], groceryItemCount: 0 };
   if (typeof window === "undefined") return fallback;
@@ -95,9 +67,7 @@ function loadStoredFridgeState(): StoredFridgeState {
 
     const parsedState = JSON.parse(savedState) as Partial<StoredFridgeState>;
     const items = Array.isArray(parsedState.items)
-      ? parsedState.items
-        .map((item) => (isFridgeItem(item) ? item : migrateLegacyItem(item)))
-        .filter((item): item is FridgeItem => item !== null)
+      ? parsedState.items.filter(isFridgeItem)
       : fallback.items;
     const validItemIds = new Set(items.map((item) => item.id));
     const selectedIds = Array.isArray(parsedState.selectedIds)
