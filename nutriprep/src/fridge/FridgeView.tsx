@@ -121,8 +121,15 @@ export default function FridgeView() {
   const [category, setCategory] = useState<FoodGroup>("Produce");
   const [selectedIds, setSelectedIds] = useState<number[]>(storedState.selectedIds);
   const [notice, setNotice] = useState("");
+  const [isGroceryQuantityDialogOpen, setIsGroceryQuantityDialogOpen] = useState(false);
+  const [groceryQuantities, setGroceryQuantities] = useState<Record<number, string>>({});
+  const [groceryQuantityError, setGroceryQuantityError] = useState("");
 
-  const selectedCount = selectedIds.length;
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds],
+  );
+  const selectedCount = selectedItems.length;
   const nextId = useMemo(
     () => Math.max(0, ...items.map((item) => item.id)) + 1,
     [items],
@@ -184,14 +191,45 @@ export default function FridgeView() {
     setNotice(`${item.name} updated to ${updatedQuantity} ${item.unit}.`);
   }
 
-  function addSelectedToGroceryList() {
+  function openGroceryQuantityDialog() {
     if (!selectedCount) {
       setNotice("Select ingredients before adding them to your grocery list.");
       return;
     }
 
-    const selectedItems = items.filter((item) => selectedIds.includes(item.id));
-    appendAddedIngredients(toGroceryIngredients(selectedItems));
+    setGroceryQuantities(
+      selectedItems.reduce<Record<number, string>>((quantities, item) => {
+        quantities[item.id] = String(item.quantity);
+        return quantities;
+      }, {}),
+    );
+    setGroceryQuantityError("");
+    setIsGroceryQuantityDialogOpen(true);
+  }
+
+  function updateGroceryQuantity(id: number, value: string) {
+    setGroceryQuantities((currentQuantities) => ({
+      ...currentQuantities,
+      [id]: value,
+    }));
+    setGroceryQuantityError("");
+  }
+
+  function addSelectedToGroceryList(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const itemsToAdd = selectedItems.map((item) => ({
+      ...item,
+      quantity: Number(groceryQuantities[item.id]),
+    }));
+
+    if (itemsToAdd.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0)) {
+      setGroceryQuantityError("Enter a quantity greater than zero for every ingredient.");
+      return;
+    }
+
+    appendAddedIngredients(toGroceryIngredients(itemsToAdd));
+    setIsGroceryQuantityDialogOpen(false);
+    setGroceryQuantities({});
     setNotice(
       `${selectedCount} ingredient${selectedCount === 1 ? "" : "s"} added to your grocery list.`,
     );
@@ -313,10 +351,61 @@ export default function FridgeView() {
 
       </section>
       
-      <button className="primary-button" type="button" onClick={addSelectedToGroceryList}>
+      <button className="primary-button" type="button" onClick={openGroceryQuantityDialog}>
             Add selected to grocery list{selectedCount ? ` (${selectedCount})` : ""}
           </button>
       <p className="fridge-notice" aria-live="polite">{notice}</p>
+
+      {isGroceryQuantityDialogOpen && (
+        <div className="grocery-quantity-overlay">
+          <section
+            className="grocery-quantity-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grocery-quantity-heading"
+          >
+            <h2 id="grocery-quantity-heading">Choose grocery quantities</h2>
+            <p>
+              Adjust the quantities to add. Units stay the same as your fridge inventory.
+            </p>
+            <form onSubmit={addSelectedToGroceryList}>
+              <div className="grocery-quantity-list">
+                {selectedItems.map((item) => (
+                  <label className="grocery-quantity-row" key={item.id}>
+                    <span>{item.name}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={groceryQuantities[item.id] ?? ""}
+                      onChange={(event) => updateGroceryQuantity(item.id, event.target.value)}
+                      aria-label={`Quantity of ${item.name} to add`}
+                    />
+                    <span className="grocery-quantity-unit">{item.unit}</span>
+                  </label>
+                ))}
+              </div>
+              {groceryQuantityError && (
+                <p className="grocery-quantity-error" role="alert">
+                  {groceryQuantityError}
+                </p>
+              )}
+              <div className="grocery-quantity-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setIsGroceryQuantityDialogOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit">
+                  Add to grocery list
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
