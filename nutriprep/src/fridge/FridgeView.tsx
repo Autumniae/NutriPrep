@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { appendAddedIngredients } from "../logic/groceryShared";
+import { toGroceryIngredients } from "./fridgeGrocery";
 import "./FridgeView.css";
 
 type FoodGroup = "Produce" | "Dairy" | "Protein" | "Grain"  | "Other";
@@ -35,7 +37,6 @@ const STORAGE_KEY = "nutriprep:fridge:v1";
 type StoredFridgeState = {
   items: FridgeItem[];
   selectedIds: number[];
-  groceryItemCount: number;
 };
 
 function isFridgeItem(value: unknown): value is FridgeItem {
@@ -86,7 +87,7 @@ function migrateLegacyItem(value: unknown): FridgeItem | null {
 }
 
 function loadStoredFridgeState(): StoredFridgeState {
-  const fallback = { items: INITIAL_ITEMS, selectedIds: [], groceryItemCount: 0 };
+  const fallback = { items: INITIAL_ITEMS, selectedIds: [] };
   if (typeof window === "undefined") return fallback;
 
   try {
@@ -105,12 +106,7 @@ function loadStoredFridgeState(): StoredFridgeState {
         (id): id is number => typeof id === "number" && validItemIds.has(id),
       )
       : [];
-    const groceryItemCount =
-      typeof parsedState.groceryItemCount === "number" && parsedState.groceryItemCount >= 0
-        ? parsedState.groceryItemCount
-        : 0;
-
-    return { items, selectedIds, groceryItemCount };
+    return { items, selectedIds };
   } catch {
     return fallback;
   }
@@ -124,7 +120,6 @@ export default function FridgeView() {
   const [unit, setUnit] = useState<QuantityUnit>("each");
   const [category, setCategory] = useState<FoodGroup>("Produce");
   const [selectedIds, setSelectedIds] = useState<number[]>(storedState.selectedIds);
-  const [groceryItemCount, setGroceryItemCount] = useState(storedState.groceryItemCount);
   const [notice, setNotice] = useState("");
 
   const selectedCount = selectedIds.length;
@@ -137,12 +132,12 @@ export default function FridgeView() {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ items, selectedIds, groceryItemCount }),
+        JSON.stringify({ items, selectedIds }),
       );
     } catch {
       // The page still works for the current session if browser storage is unavailable.
     }
-  }, [items, selectedIds, groceryItemCount]);
+  }, [items, selectedIds]);
 
   function addIngredient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -195,7 +190,8 @@ export default function FridgeView() {
       return;
     }
 
-    setGroceryItemCount((currentCount) => currentCount + selectedCount);
+    const selectedItems = items.filter((item) => selectedIds.includes(item.id));
+    appendAddedIngredients(toGroceryIngredients(selectedItems));
     setNotice(
       `${selectedCount} ingredient${selectedCount === 1 ? "" : "s"} added to your grocery list.`,
     );
