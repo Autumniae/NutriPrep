@@ -124,6 +124,10 @@ export default function FridgeView() {
   const [isGroceryQuantityDialogOpen, setIsGroceryQuantityDialogOpen] = useState(false);
   const [groceryQuantities, setGroceryQuantities] = useState<Record<number, string>>({});
   const [groceryQuantityError, setGroceryQuantityError] = useState("");
+  const [depletedItem, setDepletedItem] = useState<FridgeItem | null>(null);
+  const [zeroStockStep, setZeroStockStep] = useState<"confirm" | "restock" | null>(null);
+  const [restockQuantity, setRestockQuantity] = useState("1");
+  const [restockQuantityError, setRestockQuantityError] = useState("");
 
   const selectedItems = useMemo(
     () => items.filter((item) => selectedIds.includes(item.id)),
@@ -180,7 +184,11 @@ export default function FridgeView() {
     const item = items.find((currentItem) => currentItem.id === id);
     if (!item) return;
 
-    if (change === -1 && item.quantity <= 1) return;
+    if (change === -1 && item.quantity <= 1) {
+      setDepletedItem(item);
+      setZeroStockStep("confirm");
+      return;
+    }
 
     const updatedQuantity = item.quantity + change;
     setItems((currentItems) =>
@@ -189,6 +197,55 @@ export default function FridgeView() {
       ),
     );
     setNotice(`${item.name} updated to ${updatedQuantity} ${item.unit}.`);
+  }
+
+  function closeZeroStockDialog() {
+    setDepletedItem(null);
+    setZeroStockStep(null);
+    setRestockQuantityError("");
+  }
+
+  function removeDepletedItem() {
+    if (!depletedItem) return;
+
+    setItems((currentItems) => currentItems.filter((item) => item.id !== depletedItem.id));
+    setSelectedIds((currentIds) => currentIds.filter((id) => id !== depletedItem.id));
+  }
+
+  function removeWithoutAdding() {
+    if (!depletedItem) return;
+
+    const itemName = depletedItem.name;
+    removeDepletedItem();
+    closeZeroStockDialog();
+    setNotice(`${itemName} was removed from your fridge.`);
+  }
+
+  function openRestockQuantityDialog() {
+    if (!depletedItem) return;
+
+    setRestockQuantity("1");
+    setRestockQuantityError("");
+    setZeroStockStep("restock");
+  }
+
+  function addDepletedItemToGroceryList(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!depletedItem) return;
+
+    const numericQuantity = Number(restockQuantity);
+    if (!Number.isFinite(numericQuantity) || numericQuantity <= 0) {
+      setRestockQuantityError("Enter a quantity greater than zero to continue.");
+      return;
+    }
+
+    appendAddedIngredients(
+      toGroceryIngredients([{ ...depletedItem, quantity: numericQuantity }]),
+    );
+    const itemName = depletedItem.name;
+    removeDepletedItem();
+    closeZeroStockDialog();
+    setNotice(`${itemName} was added to your grocery list and removed from your fridge.`);
   }
 
   function openGroceryQuantityDialog() {
@@ -331,7 +388,6 @@ export default function FridgeView() {
                   <button
                     type="button"
                     onClick={() => adjustQuantity(item.id, -1)}
-                    disabled={item.quantity <= 1}
                     aria-label={`Decrease ${item.name} quantity`}
                   >
                     −
@@ -396,6 +452,78 @@ export default function FridgeView() {
                   type="button"
                   onClick={() => setIsGroceryQuantityDialogOpen(false)}
                 >
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit">
+                  Add to grocery list
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {zeroStockStep === "confirm" && depletedItem && (
+        <div className="grocery-quantity-overlay">
+          <section
+            className="zero-stock-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zero-stock-heading"
+          >
+            <h2 id="zero-stock-heading">You&apos;re out of {depletedItem.name}</h2>
+            <p>Would you like to add it to your grocery list?</p>
+            <div className="zero-stock-actions">
+              <button className="secondary-button" type="button" onClick={closeZeroStockDialog}>
+                Cancel
+              </button>
+              <button className="secondary-button" type="button" onClick={removeWithoutAdding}>
+                Remove from fridge
+              </button>
+              <button className="primary-button" type="button" onClick={openRestockQuantityDialog}>
+                Add to grocery list
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {zeroStockStep === "restock" && depletedItem && (
+        <div className="grocery-quantity-overlay">
+          <section
+            className="zero-stock-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="restock-quantity-heading"
+          >
+            <h2 id="restock-quantity-heading">Add {depletedItem.name} to your grocery list</h2>
+            <p>Choose how much to add. The unit stays fixed to your fridge inventory.</p>
+            <form onSubmit={addDepletedItemToGroceryList}>
+              <label className="restock-quantity-field">
+                <span>Quantity</span>
+                <div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={restockQuantity}
+                    onChange={(event) => {
+                      setRestockQuantity(event.target.value);
+                      setRestockQuantityError("");
+                    }}
+                    aria-label={`Quantity of ${depletedItem.name} to add`}
+                    autoFocus
+                  />
+                  <span>{depletedItem.unit}</span>
+                </div>
+              </label>
+              {restockQuantityError && (
+                <p className="grocery-quantity-error" role="alert">
+                  {restockQuantityError}
+                </p>
+              )}
+              <div className="zero-stock-actions">
+                <button className="secondary-button" type="button" onClick={closeZeroStockDialog}>
                   Cancel
                 </button>
                 <button className="primary-button" type="submit">
