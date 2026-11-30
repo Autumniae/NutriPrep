@@ -9,6 +9,14 @@ export interface FridgeItemForGrocery {
   unit: string
 }
 
+interface FridgeItemWithId {
+  id: number
+}
+
+interface FridgeItemWithQuantity extends FridgeItemWithId {
+  quantity: number
+}
+
 export function toGroceryIngredients(
   items: FridgeItemForGrocery[],
 ): Ingredient[] {
@@ -17,4 +25,29 @@ export function toGroceryIngredients(
     quantity: item.quantity,
     unit: item.unit === 'each' ? '' : item.unit,
   }))
+}
+
+export function createGroceryQuantityInputs<T extends FridgeItemWithQuantity>(
+  items: T[],
+): Record<number, string> {
+  return items.reduce<Record<number, string>>((quantities, item) => {
+    quantities[item.id] = String(item.quantity)
+    return quantities
+  }, {})
+}
+
+export function parsePositiveQuantity(value: string): number | null {
+  const quantity = Number(value)
+  return Number.isFinite(quantity) && quantity > 0 ? quantity : null
+}
+
+export function removeFridgeItem<T extends FridgeItemWithId>(
+  items: T[],
+  selectedIds: number[],
+  itemId: number,
+): { items: T[]; selectedIds: number[] } {
+  return {
+    items: items.filter((item) => item.id !== itemId),
+    selectedIds: selectedIds.filter((id) => id !== itemId),
+  }
 }

@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { appendAddedIngredients } from "../logic/groceryShared";
-import { toGroceryIngredients } from "./fridgeGrocery";
+import {
+  createGroceryQuantityInputs,
+  parsePositiveQuantity,
+  removeFridgeItem,
+  toGroceryIngredients,
+} from "./fridgeGrocery";
+import { CATEGORY_ORDER, type Category } from "../data/ingredientCategories";
 import "./FridgeView.css";
 
-type FoodGroup = "Produce" | "Dairy" | "Protein" | "Grain"  | "Other";
 type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "tub" | "bag";
 
 type FridgeItem = {
@@ -12,16 +17,8 @@ type FridgeItem = {
   name: string;
   quantity: number;
   unit: QuantityUnit;
-  category: FoodGroup;
+  category: Category;
 };
-
-const FOOD_GROUPS: FoodGroup[] = [
-  "Produce",
-  "Dairy",
-  "Protein",
-  "Grain",
-  "Other",
-];
 
 const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "tub", "bag"];
 
@@ -52,7 +49,7 @@ function isFridgeItem(value: unknown): value is FridgeItem {
     typeof item.unit === "string" &&
     QUANTITY_UNITS.includes(item.unit as QuantityUnit) &&
     typeof item.category === "string" &&
-    FOOD_GROUPS.includes(item.category as FoodGroup)
+    CATEGORY_ORDER.includes(item.category as Category)
   );
 }
 
@@ -70,7 +67,7 @@ function migrateLegacyItem(value: unknown): FridgeItem | null {
     typeof item.name !== "string" ||
     typeof item.quantity !== "string" ||
     typeof item.category !== "string" ||
-    !FOOD_GROUPS.includes(item.category as FoodGroup)
+    !CATEGORY_ORDER.includes(item.category as Category)
   ) {
     return null;
   }
@@ -83,7 +80,7 @@ function migrateLegacyItem(value: unknown): FridgeItem | null {
   const quantity = legacyUnit === "dozen" ? amount * 12 : amount;
   const unit: QuantityUnit = legacyUnit === "whole" || legacyUnit === "dozen" ? "each" : legacyUnit;
 
-  return { id: item.id, name: item.name, quantity, unit, category: item.category as FoodGroup };
+  return { id: item.id, name: item.name, quantity, unit, category: item.category as Category };
 }
 
 function loadStoredFridgeState(): StoredFridgeState {
@@ -118,7 +115,7 @@ export default function FridgeView() {
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState<QuantityUnit>("each");
-  const [category, setCategory] = useState<FoodGroup>("Produce");
+  const [category, setCategory] = useState<Category>("Produce");
   const [selectedIds, setSelectedIds] = useState<number[]>(storedState.selectedIds);
   const [notice, setNotice] = useState("");
   const [isGroceryQuantityDialogOpen, setIsGroceryQuantityDialogOpen] = useState(false);
@@ -208,8 +205,9 @@ export default function FridgeView() {
   function removeDepletedItem() {
     if (!depletedItem) return;
 
-    setItems((currentItems) => currentItems.filter((item) => item.id !== depletedItem.id));
-    setSelectedIds((currentIds) => currentIds.filter((id) => id !== depletedItem.id));
+    const nextState = removeFridgeItem(items, selectedIds, depletedItem.id);
+    setItems(nextState.items);
+    setSelectedIds(nextState.selectedIds);
   }
 
   function removeWithoutAdding() {
@@ -233,8 +231,8 @@ export default function FridgeView() {
     event.preventDefault();
     if (!depletedItem) return;
 
-    const numericQuantity = Number(restockQuantity);
-    if (!Number.isFinite(numericQuantity) || numericQuantity <= 0) {
+    const numericQuantity = parsePositiveQuantity(restockQuantity);
+    if (numericQuantity === null) {
       setRestockQuantityError("Enter a quantity greater than zero to continue.");
       return;
     }
@@ -254,12 +252,7 @@ export default function FridgeView() {
       return;
     }
 
-    setGroceryQuantities(
-      selectedItems.reduce<Record<number, string>>((quantities, item) => {
-        quantities[item.id] = String(item.quantity);
-        return quantities;
-      }, {}),
-    );
+    setGroceryQuantities(createGroceryQuantityInputs(selectedItems));
     setGroceryQuantityError("");
     setIsGroceryQuantityDialogOpen(true);
   }
@@ -274,12 +267,17 @@ export default function FridgeView() {
 
   function addSelectedToGroceryList(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const itemsToAdd = selectedItems.map((item) => ({
-      ...item,
-      quantity: Number(groceryQuantities[item.id]),
-    }));
+    let hasInvalidQuantity = false;
+    const itemsToAdd = selectedItems.map((item) => {
+      const itemQuantity = parsePositiveQuantity(groceryQuantities[item.id] ?? "");
+      if (itemQuantity === null) {
+        hasInvalidQuantity = true;
+        return item;
+      }
+      return { ...item, quantity: itemQuantity };
+    });
 
-    if (itemsToAdd.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0)) {
+    if (hasInvalidQuantity) {
       setGroceryQuantityError("Enter a quantity greater than zero for every ingredient.");
       return;
     }
@@ -340,10 +338,10 @@ export default function FridgeView() {
             </select>
           </label>
           <label>
-            Food group
-            <select value={category} onChange={(event) => setCategory(event.target.value as FoodGroup)}>
-              {FOOD_GROUPS.map((group) => (
-                <option key={group}>{group}</option>
+            Category
+            <select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
+              {CATEGORY_ORDER.map((categoryOption) => (
+                <option key={categoryOption}>{categoryOption}</option>
               ))}
             </select>
           </label>
@@ -367,7 +365,7 @@ export default function FridgeView() {
               <span>Ingredient</span>
               <span>Quantity</span>
               <span>Unit</span>
-              <span>Food group</span>
+              <span>Category</span>
               <span>Adjust</span>
             </div>
             {items.map((item) => (
