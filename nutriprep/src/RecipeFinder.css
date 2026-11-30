@@ -32,13 +32,19 @@ body {
   letter-spacing: -1px;
 }
 
-.search-box {
+.recipe-search-controls {
   display: flex;
-  justify-content: center;
-  align-items: center;
+  align-items: stretch;
+  gap: 10px;
   margin-bottom: 28px;
   margin-inline: auto;
-  max-width: 600px;
+  max-width: 740px;
+}
+
+.search-box {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
   border-radius: 8px;
 }
@@ -66,6 +72,214 @@ body {
   border: none;
   border-radius: 0 8px 8px 0;
   cursor: pointer;
+}
+
+.recipe-filters-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 18px;
+  border: 1px solid #2e7d32;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #2e7d32;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recipe-filters-button:hover,
+.recipe-filters-button.active {
+  background: #edf6ee;
+}
+
+.recipe-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2e7d32;
+  color: #ffffff;
+  font-size: 0.75rem;
+}
+
+.recipe-filters-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(25, 39, 27, 0.42);
+}
+
+.recipe-filters-panel {
+  display: flex;
+  width: min(100%, 430px);
+  min-height: 100%;
+  flex-direction: column;
+  padding: 28px;
+  background: #ffffff;
+  overflow-y: auto;
+  text-align: left;
+  box-shadow: -16px 0 34px rgba(16, 36, 19, 0.2);
+}
+
+.recipe-filters-panel-heading,
+.recipe-filter-group-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fridge-recipe-search-eyebrow {
+  margin-bottom: 3px;
+  color: #2e7d32;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recipe-filters-panel h2 {
+  color: #2f3a31;
+  font-size: 1.5rem;
+}
+
+.recipe-filters-close {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d9e8db;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #2f3a31;
+  font-size: 1.55rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.recipe-filters-close:hover {
+  background: #edf6ee;
+}
+
+.recipe-filter-group {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #e4eae4;
+}
+
+.recipe-filter-group h3 {
+  margin-bottom: 4px;
+  color: #2f3a31;
+  font-size: 1rem;
+}
+
+.recipe-filter-group p {
+  max-width: 285px;
+  color: #5f6b61;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.fridge-refresh-button,
+.fridge-search-button {
+  border: 1px solid #2e7d32;
+  border-radius: 6px;
+  background: #2e7d32;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fridge-refresh-button {
+  flex: none;
+  padding: 8px 12px;
+  background: #ffffff;
+  color: #2e7d32;
+}
+
+.fridge-refresh-button:hover:not(:disabled) {
+  background: #edf6ee;
+}
+
+.fridge-ingredient-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.fridge-ingredient-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e3e9e3;
+  border-radius: 6px;
+  color: #354037;
+  cursor: pointer;
+}
+
+.fridge-ingredient-option.selected {
+  border-color: #2e7d32;
+  background: #edf6ee;
+}
+
+.fridge-ingredient-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2e7d32;
+}
+
+.fridge-ingredient-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fridge-ingredient-option:has(input:disabled) {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.fridge-recipe-search-empty {
+  margin-top: 16px;
+  color: #5f6b61;
+}
+
+.recipe-filters-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid #edf0ed;
+  color: #5f6b61;
+  font-size: 0.9rem;
+}
+
+.fridge-search-button {
+  padding: 10px 16px;
+}
+
+.fridge-search-button:hover:not(:disabled) {
+  background: #256a2a;
+}
+
+.fridge-search-message {
+  max-width: 820px;
+  text-align: left;
 }
 
 .random-button {
@@ -118,6 +332,40 @@ body {
   font-size: 1.15rem;
   font-weight: 600;
   padding: 15px;
+}
+
+.fridge-recipe-readiness {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0 15px 15px;
+  padding: 10px;
+  border-top: 1px solid #edf0ed;
+  background: #f8fbf8;
+  font-size: 0.84rem;
+}
+
+.fridge-recipe-ready,
+.fridge-recipe-needs {
+  font-size: 0.88rem;
+}
+
+.fridge-recipe-ready {
+  color: #2e7d32;
+}
+
+.fridge-recipe-needs {
+  color: #8a5a00;
+}
+
+.fridge-recipe-readiness-copy {
+  color: #5f6b61;
+}
+
+.fridge-load-more {
+  display: flex;
+  justify-content: center;
+  margin: 28px 0 4px;
 }
 
 .message {
@@ -367,6 +615,24 @@ body {
 }
 
 @media (max-width: 600px) {
+  .recipe-search-controls,
+  .recipe-filter-group-heading,
+  .recipe-filters-panel-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .recipe-filters-panel {
+    width: 100%;
+    padding: 24px 18px;
+  }
+
+  .fridge-refresh-button,
+  .fridge-search-button,
+  .recipe-filters-button {
+    width: 100%;
+  }
+
   .random-button-container {
     flex-direction: column;
   }
