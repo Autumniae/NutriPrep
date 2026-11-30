@@ -6,7 +6,6 @@ import { loadPlannerRecipes, type PlannerRecipe } from "../plannerRecipes";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snacks"];
 
-
 type View = "month" | "week" | "day";
 
 // maps a slot like "2026-10-25|Lunch" to the recipe name placed there
@@ -28,7 +27,6 @@ function loadPlan(): Plan {
 }
 
 /* ---------- date helpers (all local time, no timezone surprises) ---------- */
-
 
 function toKey(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -117,7 +115,6 @@ export default function CalendarView() {
     setFormName("");
     setFormOpen(true);
   }
-
 
   function submitForm(e: React.FormEvent) {
     e.preventDefault();
@@ -343,7 +340,6 @@ export default function CalendarView() {
                 {v[0].toUpperCase() + v.slice(1)}
               </button>
             ))}
-
           </div>
           <div className="nav">
             <button aria-label="Previous" onClick={() => step(-1)}>‹</button>

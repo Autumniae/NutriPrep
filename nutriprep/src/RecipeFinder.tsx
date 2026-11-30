@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./RecipeFinder.css";
 import { AddToGroceryButton } from "./components/AddToGroceryButton";
+import { AddToCalendarButton } from "./components/AddToCalendarButton";
 
 // =====================================================
 // API ENDPOINTS
@@ -703,9 +704,9 @@ export default function RecipeFinder() {
     setFavorites((prev) =>
       alreadyFavorite
         ? prev.filter(
-            (favorite) =>
-              favorite.idMeal !== validRecipe.idMeal
-          )
+          (favorite) =>
+            favorite.idMeal !== validRecipe.idMeal
+        )
         : [...prev, validRecipe]
     );
   }
@@ -746,9 +747,9 @@ export default function RecipeFinder() {
       prev.map((ingredient, i) =>
         i === index
           ? {
-              ...ingredient,
-              [field]: value.slice(0, limit),
-            }
+            ...ingredient,
+            [field]: value.slice(0, limit),
+          }
           : ingredient
       )
     );
@@ -826,7 +827,7 @@ export default function RecipeFinder() {
     // Generate a unique ID.
     const uniqueId =
       typeof crypto !== "undefined" &&
-      typeof crypto.randomUUID === "function"
+        typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -978,9 +979,8 @@ export default function RecipeFinder() {
         </button>
 
         <button
-          className={`favorites-button own-recipes-button ${
-            showMyRecipes ? "active" : ""
-          }`}
+          className={`favorites-button own-recipes-button ${showMyRecipes ? "active" : ""
+            }`}
           onClick={() => {
             setShowMyRecipes((prev) => !prev);
             setShowFavorites(false);
@@ -992,9 +992,8 @@ export default function RecipeFinder() {
         </button>
 
         <button
-          className={`favorites-button ${
-            showFavorites ? "active" : ""
-          }`}
+          className={`favorites-button ${showFavorites ? "active" : ""
+            }`}
           onClick={() => {
             setShowFavorites((prev) => !prev);
             setShowMyRecipes(false);
@@ -1010,9 +1009,8 @@ export default function RecipeFinder() {
 
       {message && (
         <div
-          className={`message ${isError ? "error" : ""} ${
-            isLoading ? "loading" : ""
-          }`}
+          className={`message ${isError ? "error" : ""} ${isLoading ? "loading" : ""
+            }`}
         >
           {message}
         </div>
@@ -1063,14 +1061,13 @@ export default function RecipeFinder() {
 
               <button
                 type="button"
-                className={`favorite-heart ${
-                  favorites.some(
-                    (favorite) =>
-                      favorite.idMeal === recipe.idMeal
-                  )
-                    ? "favorited"
-                    : ""
-                }`}
+                className={`favorite-heart ${favorites.some(
+                  (favorite) =>
+                    favorite.idMeal === recipe.idMeal
+                )
+                  ? "favorited"
+                  : ""
+                  }`}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleFavorite(recipe);
@@ -1391,14 +1388,13 @@ export default function RecipeFinder() {
                 )}
 
               <button
-                className={`modal-favorite-button ${
-                  favorites.some(
-                    (favorite) =>
-                      favorite.idMeal === selectedRecipe.idMeal
-                  )
-                    ? "favorited"
-                    : ""
-                }`}
+                className={`modal-favorite-button ${favorites.some(
+                  (favorite) =>
+                    favorite.idMeal === selectedRecipe.idMeal
+                )
+                  ? "favorited"
+                  : ""
+                  }`}
                 onClick={() => toggleFavorite(selectedRecipe)}
                 type="button"
               >
@@ -1411,6 +1407,7 @@ export default function RecipeFinder() {
               </button>
 
               <AddToGroceryButton recipe={selectedRecipe} />
+              <AddToCalendarButton recipe={selectedRecipe} />
 
               {selectedRecipe.idMeal.startsWith("custom-") && (
                 <button
