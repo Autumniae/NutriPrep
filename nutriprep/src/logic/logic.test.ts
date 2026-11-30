@@ -4,6 +4,12 @@ import { planAgainstFridge, type FridgeItem } from './fridge'
 import { buildGroceryList, normalizeName } from './groceryList'
 import { toShoppingItem, formatBuy, formatNeed } from './shopping'
 import { categoryOf, groupByCategory } from './categories'
+import {
+  toFridgeUnit,
+  toFridgeCategory,
+  mergeIntoFridge,
+  type FridgeItem as FridgeStockItem,
+} from './fridgeWrite'
 import type { Ingredient } from '../types'
 
 describe('parseMeasure', () => {
@@ -160,5 +166,73 @@ describe('categories', () => {
       toShoppingItem({ name: 'eggs', quantity: 2, unit: '' }),
     ])
     expect(groups.map((g) => g.category)).toEqual(['Protein', 'Pantry'])
+  })
+})
+
+describe('fridgeWrite (check-off -> fridge)', () => {
+  it('passes through units the fridge already accepts', () => {
+    expect(toFridgeUnit(2, 'tbsp')).toEqual({ quantity: 2, unit: 'tbsp' })
+    expect(toFridgeUnit(1, 'g')).toEqual({ quantity: 1, unit: 'g' })
+  })
+  it('maps countable "" to the fridge unit "each"', () => {
+    expect(toFridgeUnit(3, '')).toEqual({ quantity: 3, unit: 'each' })
+  })
+  it('converts within a family to an accepted unit', () => {
+    // ml -> cup (volume), kg -> g (weight)
+    expect(toFridgeUnit(236.588, 'ml')).toEqual({ quantity: 1, unit: 'cup' })
+    expect(toFridgeUnit(2, 'kg')).toEqual({ quantity: 2000, unit: 'g' })
+  })
+  it('falls back to "each" for units the fridge cannot represent', () => {
+    // "can" is unknown to the unit table -> recorded as a countable, not dropped
+    expect(toFridgeUnit(2, 'can')).toEqual({ quantity: 2, unit: 'each' })
+  })
+  it('maps the grocery "Grains" category to the fridge "Grain"', () => {
+    expect(toFridgeCategory('basmati rice')).toBe('Grain')
+    expect(toFridgeCategory('eggs')).toBe('Protein')
+    expect(toFridgeCategory('unicorn dust')).toBe('Other')
+  })
+  it('appends new collected items with fresh numeric ids', () => {
+    const existing: FridgeStockItem[] = [
+      { id: 5, name: 'Eggs', quantity: 12, unit: 'each', category: 'Protein' },
+    ]
+    const result = mergeIntoFridge(existing, [
+      { name: 'milk', quantity: 1, unit: 'cup' },
+    ])
+    expect(result).toHaveLength(2)
+    expect(result[1]).toEqual({
+      id: 6,
+      name: 'Milk',
+      quantity: 1,
+      unit: 'cup',
+      category: 'Dairy',
+    })
+  })
+  it('combines with an existing fridge item when name and mapped unit match', () => {
+    const existing: FridgeStockItem[] = [
+      { id: 1, name: 'Eggs', quantity: 6, unit: 'each', category: 'Protein' },
+    ]
+    const result = mergeIntoFridge(existing, [
+      { name: 'eggs', quantity: 4, unit: '' }, // "" maps to "each"
+    ])
+    expect(result).toHaveLength(1)
+    expect(result[0].quantity).toBe(10)
+  })
+  it('only produces fridge-legal units and categories (survives the loader)', () => {
+    const result = mergeIntoFridge(
+      [],
+      [
+        { name: 'garlic', quantity: 2, unit: 'clove' },
+        { name: 'coconut milk', quantity: 400, unit: 'ml' },
+        { name: 'rice', quantity: 1, unit: 'cup' },
+      ],
+    )
+    const legalUnits = ['each', 'oz', 'lb', 'cup', 'gal', 'g', 'tsp', 'tbsp']
+    const legalCats = ['Produce', 'Dairy', 'Protein', 'Grain', 'Pantry', 'Other']
+    for (const item of result) {
+      expect(legalUnits).toContain(item.unit)
+      expect(legalCats).toContain(item.category)
+      expect(item.quantity).toBeGreaterThan(0)
+      expect(typeof item.id).toBe('number')
+    }
   })
 })
