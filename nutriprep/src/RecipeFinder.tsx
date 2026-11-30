@@ -591,6 +591,11 @@ function compareFridgeSearchRecipes(
   );
 }
 
+function formatIngredientQuantity(quantity: number, unit: string): string {
+  const roundedQuantity = Number(quantity.toFixed(2));
+  return unit ? `${roundedQuantity} ${unit}` : `${roundedQuantity}`;
+}
+
 async function mapWithConcurrency<T, Result>(
   values: readonly T[],
   concurrency: number,
@@ -1803,16 +1808,48 @@ export default function RecipeFinder() {
 
   function displayIngredients(recipe: Recipe) {
     const ingredientList = [];
+    const plan = getRecipeFridgeReadiness(
+      recipe,
+      readFridge().filter(
+        (item) => Number.isFinite(item.quantity) && item.quantity > 0
+      )
+    ).plan;
+    let planIndex = 0;
 
     for (let i = 1; i <= 20; i++) {
       const ingredient = recipe[`strIngredient${i}`]?.trim();
       const measure = recipe[`strMeasure${i}`]?.trim();
 
       if (ingredient) {
+        const planLine = plan[planIndex];
+        planIndex += 1;
+        const isAvailable = planLine?.status === "have-enough";
+
         ingredientList.push(
-          <li key={i}>
-            {measure ? `${measure} ` : ""}
-            {ingredient}
+          <li className="recipe-detail-ingredient" key={i}>
+            <span className="recipe-detail-ingredient-name">
+              {measure ? `${measure} ` : ""}
+              {ingredient}
+            </span>
+            <span className="recipe-detail-ingredient-availability">
+              <strong
+                className={
+                  isAvailable
+                    ? "ingredient-availability available"
+                    : "ingredient-availability needed"
+                }
+              >
+                {isAvailable ? "Available" : "Need"}
+              </strong>
+              {!isAvailable && planLine?.buy && (
+                <span className="ingredient-needed-amount">
+                  {formatIngredientQuantity(
+                    planLine.buy.quantity,
+                    planLine.buy.unit
+                  )}
+                </span>
+              )}
+            </span>
           </li>
         );
       }
@@ -2568,7 +2605,7 @@ export default function RecipeFinder() {
 
               <h3>Ingredients</h3>
 
-              <ul>
+              <ul className="recipe-detail-ingredient-list">
                 {displayIngredients(selectedRecipe)}
               </ul>
 

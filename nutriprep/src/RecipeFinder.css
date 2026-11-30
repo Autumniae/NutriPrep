@@ -559,6 +559,50 @@ body {
   border-bottom: 1px dashed #e9ecef;
 }
 
+#recipe-details-content .recipe-detail-ingredient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.recipe-detail-ingredient-name {
+  min-width: 0;
+}
+
+.recipe-detail-ingredient-availability {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.ingredient-availability {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.ingredient-availability.available {
+  background: #e7f4e8;
+  color: #246b2a;
+}
+
+.ingredient-availability.needed {
+  background: #fff1e2;
+  color: #935600;
+}
+
+.ingredient-needed-amount {
+  color: #6a6258;
+  font-size: 0.82rem;
+}
+
 #recipe-details-content p {
   line-height: 1.8;
 }
@@ -733,6 +777,12 @@ body {
 
   .meal-category-options {
     grid-template-columns: 1fr;
+  }
+
+  #recipe-details-content .recipe-detail-ingredient {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
   }
 
   .fridge-refresh-button,
