@@ -10,7 +10,7 @@ import {
 import { CATEGORY_ORDER, type Category } from "../data/ingredientCategories";
 import "./FridgeView.css";
 
-type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "tub" | "bag";
+type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "g" | "tsp" | "tbsp";
 
 type FridgeItem = {
   id: number;
@@ -20,11 +20,12 @@ type FridgeItem = {
   category: Category;
 };
 
-const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "tub", "bag"];
+
+const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "g", "tsp", "tbsp"];
 
 const INITIAL_ITEMS: FridgeItem[] = [
   { id: 1, name: "Avocados", quantity: 2, unit: "each", category: "Produce" },
-  { id: 2, name: "Greek yogurt", quantity: 1, unit: "tub", category: "Dairy" },
+  { id: 2, name: "Greek yogurt", quantity: 12, unit: "oz", category: "Dairy" },
   { id: 3, name: "Eggs", quantity: 12, unit: "each", category: "Protein" },
   { id: 4, name: "Baby spinach", quantity: 5, unit: "oz", category: "Produce" },
 ];
@@ -53,36 +54,6 @@ function isFridgeItem(value: unknown): value is FridgeItem {
   );
 }
 
-function migrateLegacyItem(value: unknown): FridgeItem | null {
-  if (!value || typeof value !== "object") return null;
-
-  const item = value as {
-    id?: unknown;
-    name?: unknown;
-    quantity?: unknown;
-    category?: unknown;
-  };
-  if (
-    typeof item.id !== "number" ||
-    typeof item.name !== "string" ||
-    typeof item.quantity !== "string" ||
-    typeof item.category !== "string" ||
-    !CATEGORY_ORDER.includes(item.category as Category)
-  ) {
-    return null;
-  }
-
-  const match = item.quantity.trim().match(/^(\d+(?:\.\d+)?)\s+(whole|dozen|each|oz|lb|cup|gal|tub|bag)$/);
-  if (!match) return null;
-
-  const amount = Number(match[1]);
-  const legacyUnit = match[2];
-  const quantity = legacyUnit === "dozen" ? amount * 12 : amount;
-  const unit: QuantityUnit = legacyUnit === "whole" || legacyUnit === "dozen" ? "each" : legacyUnit;
-
-  return { id: item.id, name: item.name, quantity, unit, category: item.category as Category };
-}
-
 function loadStoredFridgeState(): StoredFridgeState {
   const fallback = { items: INITIAL_ITEMS, selectedIds: [] };
   if (typeof window === "undefined") return fallback;
@@ -93,9 +64,7 @@ function loadStoredFridgeState(): StoredFridgeState {
 
     const parsedState = JSON.parse(savedState) as Partial<StoredFridgeState>;
     const items = Array.isArray(parsedState.items)
-      ? parsedState.items
-        .map((item) => (isFridgeItem(item) ? item : migrateLegacyItem(item)))
-        .filter((item): item is FridgeItem => item !== null)
+      ? parsedState.items.filter(isFridgeItem)
       : fallback.items;
     const validItemIds = new Set(items.map((item) => item.id));
     const selectedIds = Array.isArray(parsedState.selectedIds)
