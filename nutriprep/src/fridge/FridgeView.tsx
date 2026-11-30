@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { appendAddedIngredients } from "../logic/groceryShared";
+import {
+  createGroceryQuantityInputs,
+  parsePositiveQuantity,
+  removeFridgeItem,
+  toGroceryIngredients,
+} from "./fridgeGrocery";
+import { CATEGORY_ORDER, type Category } from "../data/ingredientCategories";
 import "./FridgeView.css";
 
-// @TODO normalize to categories.ts matching
-type FoodGroup = "Produce" | "Dairy" | "Protein" | "Grain"  | "Pantry" | "Other";
 type QuantityUnit = "each" | "oz" | "lb" | "cup" | "gal" | "g" | "tsp" | "tbsp";
 
 type FridgeItem = {
@@ -11,17 +17,9 @@ type FridgeItem = {
   name: string;
   quantity: number;
   unit: QuantityUnit;
-  category: FoodGroup;
+  category: Category;
 };
 
-const FOOD_GROUPS: FoodGroup[] = [
-  "Produce",
-  "Dairy",
-  "Protein",
-  "Grain",
-  "Pantry",
-  "Other",
-];
 
 const QUANTITY_UNITS: QuantityUnit[] = ["each", "oz", "lb", "cup", "gal", "g", "tsp", "tbsp"];
 
@@ -37,7 +35,6 @@ const STORAGE_KEY = "nutriprep:fridge:v1";
 type StoredFridgeState = {
   items: FridgeItem[];
   selectedIds: number[];
-  groceryItemCount: number;
 };
 
 function isFridgeItem(value: unknown): value is FridgeItem {
@@ -53,12 +50,12 @@ function isFridgeItem(value: unknown): value is FridgeItem {
     typeof item.unit === "string" &&
     QUANTITY_UNITS.includes(item.unit as QuantityUnit) &&
     typeof item.category === "string" &&
-    FOOD_GROUPS.includes(item.category as FoodGroup)
+    CATEGORY_ORDER.includes(item.category as Category)
   );
 }
 
 function loadStoredFridgeState(): StoredFridgeState {
-  const fallback = { items: INITIAL_ITEMS, selectedIds: [], groceryItemCount: 0 };
+  const fallback = { items: INITIAL_ITEMS, selectedIds: [] };
   if (typeof window === "undefined") return fallback;
 
   try {
@@ -75,12 +72,7 @@ function loadStoredFridgeState(): StoredFridgeState {
         (id): id is number => typeof id === "number" && validItemIds.has(id),
       )
       : [];
-    const groceryItemCount =
-      typeof parsedState.groceryItemCount === "number" && parsedState.groceryItemCount >= 0
-        ? parsedState.groceryItemCount
-        : 0;
-
-    return { items, selectedIds, groceryItemCount };
+    return { items, selectedIds };
   } catch {
     return fallback;
   }
@@ -92,12 +84,22 @@ export default function FridgeView() {
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState<QuantityUnit>("each");
-  const [category, setCategory] = useState<FoodGroup>("Produce");
+  const [category, setCategory] = useState<Category>("Produce");
   const [selectedIds, setSelectedIds] = useState<number[]>(storedState.selectedIds);
-  const [groceryItemCount, setGroceryItemCount] = useState(storedState.groceryItemCount);
   const [notice, setNotice] = useState("");
+  const [isGroceryQuantityDialogOpen, setIsGroceryQuantityDialogOpen] = useState(false);
+  const [groceryQuantities, setGroceryQuantities] = useState<Record<number, string>>({});
+  const [groceryQuantityError, setGroceryQuantityError] = useState("");
+  const [depletedItem, setDepletedItem] = useState<FridgeItem | null>(null);
+  const [zeroStockStep, setZeroStockStep] = useState<"confirm" | "restock" | null>(null);
+  const [restockQuantity, setRestockQuantity] = useState("1");
+  const [restockQuantityError, setRestockQuantityError] = useState("");
 
-  const selectedCount = selectedIds.length;
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds],
+  );
+  const selectedCount = selectedItems.length;
   const nextId = useMemo(
     () => Math.max(0, ...items.map((item) => item.id)) + 1,
     [items],
@@ -107,12 +109,12 @@ export default function FridgeView() {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ items, selectedIds, groceryItemCount }),
+        JSON.stringify({ items, selectedIds }),
       );
     } catch {
       // The page still works for the current session if browser storage is unavailable.
     }
-  }, [items, selectedIds, groceryItemCount]);
+  }, [items, selectedIds]);
 
   function addIngredient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -148,7 +150,11 @@ export default function FridgeView() {
     const item = items.find((currentItem) => currentItem.id === id);
     if (!item) return;
 
-    if (change === -1 && item.quantity <= 1) return;
+    if (change === -1 && item.quantity <= 1) {
+      setDepletedItem(item);
+      setZeroStockStep("confirm");
+      return;
+    }
 
     const updatedQuantity = item.quantity + change;
     setItems((currentItems) =>
@@ -159,13 +165,95 @@ export default function FridgeView() {
     setNotice(`${item.name} updated to ${updatedQuantity} ${item.unit}.`);
   }
 
-  function addSelectedToGroceryList() {
+  function closeZeroStockDialog() {
+    setDepletedItem(null);
+    setZeroStockStep(null);
+    setRestockQuantityError("");
+  }
+
+  function removeDepletedItem() {
+    if (!depletedItem) return;
+
+    const nextState = removeFridgeItem(items, selectedIds, depletedItem.id);
+    setItems(nextState.items);
+    setSelectedIds(nextState.selectedIds);
+  }
+
+  function removeWithoutAdding() {
+    if (!depletedItem) return;
+
+    const itemName = depletedItem.name;
+    removeDepletedItem();
+    closeZeroStockDialog();
+    setNotice(`${itemName} was removed from your fridge.`);
+  }
+
+  function openRestockQuantityDialog() {
+    if (!depletedItem) return;
+
+    setRestockQuantity("1");
+    setRestockQuantityError("");
+    setZeroStockStep("restock");
+  }
+
+  function addDepletedItemToGroceryList(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!depletedItem) return;
+
+    const numericQuantity = parsePositiveQuantity(restockQuantity);
+    if (numericQuantity === null) {
+      setRestockQuantityError("Enter a quantity greater than zero to continue.");
+      return;
+    }
+
+    appendAddedIngredients(
+      toGroceryIngredients([{ ...depletedItem, quantity: numericQuantity }]),
+    );
+    const itemName = depletedItem.name;
+    removeDepletedItem();
+    closeZeroStockDialog();
+    setNotice(`${itemName} was added to your grocery list and removed from your fridge.`);
+  }
+
+  function openGroceryQuantityDialog() {
     if (!selectedCount) {
       setNotice("Select ingredients before adding them to your grocery list.");
       return;
     }
 
-    setGroceryItemCount((currentCount) => currentCount + selectedCount);
+    setGroceryQuantities(createGroceryQuantityInputs(selectedItems));
+    setGroceryQuantityError("");
+    setIsGroceryQuantityDialogOpen(true);
+  }
+
+  function updateGroceryQuantity(id: number, value: string) {
+    setGroceryQuantities((currentQuantities) => ({
+      ...currentQuantities,
+      [id]: value,
+    }));
+    setGroceryQuantityError("");
+  }
+
+  function addSelectedToGroceryList(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    let hasInvalidQuantity = false;
+    const itemsToAdd = selectedItems.map((item) => {
+      const itemQuantity = parsePositiveQuantity(groceryQuantities[item.id] ?? "");
+      if (itemQuantity === null) {
+        hasInvalidQuantity = true;
+        return item;
+      }
+      return { ...item, quantity: itemQuantity };
+    });
+
+    if (hasInvalidQuantity) {
+      setGroceryQuantityError("Enter a quantity greater than zero for every ingredient.");
+      return;
+    }
+
+    appendAddedIngredients(toGroceryIngredients(itemsToAdd));
+    setIsGroceryQuantityDialogOpen(false);
+    setGroceryQuantities({});
     setNotice(
       `${selectedCount} ingredient${selectedCount === 1 ? "" : "s"} added to your grocery list.`,
     );
@@ -219,10 +307,10 @@ export default function FridgeView() {
             </select>
           </label>
           <label>
-            Food group
-            <select value={category} onChange={(event) => setCategory(event.target.value as FoodGroup)}>
-              {FOOD_GROUPS.map((group) => (
-                <option key={group}>{group}</option>
+            Category
+            <select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
+              {CATEGORY_ORDER.map((categoryOption) => (
+                <option key={categoryOption}>{categoryOption}</option>
               ))}
             </select>
           </label>
@@ -246,7 +334,7 @@ export default function FridgeView() {
               <span>Ingredient</span>
               <span>Quantity</span>
               <span>Unit</span>
-              <span>Food group</span>
+              <span>Category</span>
               <span>Adjust</span>
             </div>
             {items.map((item) => (
@@ -267,7 +355,6 @@ export default function FridgeView() {
                   <button
                     type="button"
                     onClick={() => adjustQuantity(item.id, -1)}
-                    disabled={item.quantity <= 1}
                     aria-label={`Decrease ${item.name} quantity`}
                   >
                     −
@@ -287,10 +374,133 @@ export default function FridgeView() {
 
       </section>
       
-      <button className="primary-button" type="button" onClick={addSelectedToGroceryList}>
+      <button className="primary-button" type="button" onClick={openGroceryQuantityDialog}>
             Add selected to grocery list{selectedCount ? ` (${selectedCount})` : ""}
           </button>
       <p className="fridge-notice" aria-live="polite">{notice}</p>
+
+      {isGroceryQuantityDialogOpen && (
+        <div className="grocery-quantity-overlay">
+          <section
+            className="grocery-quantity-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grocery-quantity-heading"
+          >
+            <h2 id="grocery-quantity-heading">Choose grocery quantities</h2>
+            <p>
+              Adjust the quantities to add. Units stay the same as your fridge inventory.
+            </p>
+            <form onSubmit={addSelectedToGroceryList}>
+              <div className="grocery-quantity-list">
+                {selectedItems.map((item) => (
+                  <label className="grocery-quantity-row" key={item.id}>
+                    <span>{item.name}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={groceryQuantities[item.id] ?? ""}
+                      onChange={(event) => updateGroceryQuantity(item.id, event.target.value)}
+                      aria-label={`Quantity of ${item.name} to add`}
+                    />
+                    <span className="grocery-quantity-unit">{item.unit}</span>
+                  </label>
+                ))}
+              </div>
+              {groceryQuantityError && (
+                <p className="grocery-quantity-error" role="alert">
+                  {groceryQuantityError}
+                </p>
+              )}
+              <div className="grocery-quantity-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setIsGroceryQuantityDialogOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit">
+                  Add to grocery list
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {zeroStockStep === "confirm" && depletedItem && (
+        <div className="grocery-quantity-overlay">
+          <section
+            className="zero-stock-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zero-stock-heading"
+          >
+            <h2 id="zero-stock-heading">You&apos;re out of {depletedItem.name}</h2>
+            <p>Would you like to add it to your grocery list?</p>
+            <div className="zero-stock-actions">
+              <button className="secondary-button" type="button" onClick={closeZeroStockDialog}>
+                Cancel
+              </button>
+              <button className="secondary-button" type="button" onClick={removeWithoutAdding}>
+                Remove from fridge
+              </button>
+              <button className="primary-button" type="button" onClick={openRestockQuantityDialog}>
+                Add to grocery list
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {zeroStockStep === "restock" && depletedItem && (
+        <div className="grocery-quantity-overlay">
+          <section
+            className="zero-stock-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="restock-quantity-heading"
+          >
+            <h2 id="restock-quantity-heading">Add {depletedItem.name} to your grocery list</h2>
+            <p>Choose how much to add. The unit stays fixed to your fridge inventory.</p>
+            <form onSubmit={addDepletedItemToGroceryList}>
+              <label className="restock-quantity-field">
+                <span>Quantity</span>
+                <div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={restockQuantity}
+                    onChange={(event) => {
+                      setRestockQuantity(event.target.value);
+                      setRestockQuantityError("");
+                    }}
+                    aria-label={`Quantity of ${depletedItem.name} to add`}
+                    autoFocus
+                  />
+                  <span>{depletedItem.unit}</span>
+                </div>
+              </label>
+              {restockQuantityError && (
+                <p className="grocery-quantity-error" role="alert">
+                  {restockQuantityError}
+                </p>
+              )}
+              <div className="zero-stock-actions">
+                <button className="secondary-button" type="button" onClick={closeZeroStockDialog}>
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit">
+                  Add to grocery list
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
