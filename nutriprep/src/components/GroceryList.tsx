@@ -4,6 +4,7 @@ import { formatBuy, formatNeed } from '../logic/shopping'
 import { groupByCategory } from '../logic/categories'
 import { loadJSON, saveJSON } from '../logic/storage'
 import { normalizeName, normalizeUnit } from '../logic/groceryList'
+import { addToFridge } from '../logic/fridgeWrite'
 import './GroceryList.css'
 
 const CHECKED_KEY = 'nutriprep.grocery.checked'
@@ -54,8 +55,11 @@ export function GroceryList({ items, onClearList }: GroceryListProps) {
     setChecked(new Set())
     setRemoved(new Set())
   }
-  // Delete: drop the checked (collected) items from the list.
+  // Delete picked: the checked items have been collected, so stock them into
+  // the fridge, then drop them from the list.
   const handleDelete = () => {
+    const collected = visibleItems.filter((item) => checked.has(itemKey(item)))
+    addToFridge(collected)
     setRemoved((prev) => new Set([...prev, ...checked]))
     setChecked(new Set())
   }
@@ -105,6 +109,7 @@ export function GroceryList({ items, onClearList }: GroceryListProps) {
                   className="pill-btn"
                   onClick={handleDelete}
                   disabled={checked.size === 0}
+                  title="Add the collected items to your fridge and remove them from the list"
                 >
                   Delete picked
                 </button>
