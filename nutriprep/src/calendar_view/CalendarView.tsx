@@ -1,6 +1,7 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import "./CalendarView.css";
 import { RECIPES, type Recipe } from "./recipes";
+import { loadPlannerRecipes, type PlannerRecipe } from "../plannerRecipes";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snacks"];
@@ -11,7 +12,23 @@ type View = "month" | "week" | "day";
 // maps a slot like "2026-10-25|Lunch" to the recipe name placed there
 type Plan = Record<string, string>;
 
+const PLAN_KEY = "mealPlan";
+
+function loadPlan(): Plan {
+  try {
+    const saved = localStorage.getItem(PLAN_KEY);
+    if (!saved) return {};
+    const parsed: unknown = JSON.parse(saved);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Plan)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 /* ---------- date helpers (all local time, no timezone surprises) ---------- */
+
 
 function toKey(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -64,8 +81,10 @@ const fmtLong = (d: Date) =>
 
 export default function CalendarView() {
   const today = new Date();
-  const [plan, setPlan] = useState<Plan>({});
+
+  const [plan, setPlan] = useState<Plan>(loadPlan);
   const [view, setView] = useState<View>("week");
+  const [library, setLibrary] = useState<PlannerRecipe[]>(() => loadPlannerRecipes());
   const [selected, setSelected] = useState<Date>(today);
   // which month the mini calendar is showing (can differ from the main view)
   const [miniMonth, setMiniMonth] = useState<Date>(today);
@@ -76,6 +95,14 @@ export default function CalendarView() {
   const [formMeal, setFormMeal] = useState(MEALS[0]);
   const [formName, setFormName] = useState("");
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+    } catch {
+      /* storage full or blocked: ignore */
+    }
+  }, [plan]);
+
   const slotKey = (d: Date, meal: string) => `${toKey(d)}|${meal}`;
 
   function selectDate(d: Date) {
@@ -84,11 +111,13 @@ export default function CalendarView() {
   }
 
   function openForm(d: Date, meal: string = MEALS[0]) {
+    setLibrary(loadPlannerRecipes());
     setFormDate(toKey(d));
     setFormMeal(meal);
     setFormName("");
     setFormOpen(true);
   }
+
 
   function submitForm(e: React.FormEvent) {
     e.preventDefault();
@@ -101,14 +130,20 @@ export default function CalendarView() {
   }
 
   const q = formName.trim().toLowerCase();
+
   const suggestions = q
-    ? RECIPES.filter(
-      (r) =>
-        r.name !== formName && // hide the one you already picked
-        (r.name.toLowerCase().includes(q) ||
-          r.tags.some((t) => t.toLowerCase().includes(q)))
-    ).slice(0, 6) // show at most 6 results
+    ? library
+      .filter(
+        (r) =>
+          r.name !== formName &&
+          (r.name.toLowerCase().includes(q) ||
+            r.tags.some((t) => t.toLowerCase().includes(q)))
+      )
+      .slice(0, 6)
     : [];
+
+  // true when the text box holds the exact name of a saved recipe
+  const alreadyPicked = library.some((r) => r.name === formName);
 
   function removeMeal(key: string) {
     const updated = { ...plan };
@@ -364,6 +399,13 @@ export default function CalendarView() {
                 ))}
               </ul>
             )}
+
+            {q && suggestions.length === 0 && !alreadyPicked && (
+              <p className="muted">
+                No saved recipes match. Favorite or add recipes in Recipe Finder first.
+              </p>
+            )}
+
             <button type="submit" className="save-btn">Save meal</button>
           </form>
         )}

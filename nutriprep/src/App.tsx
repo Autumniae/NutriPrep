@@ -1,3 +1,4 @@
+
 import { Routes, Route } from "react-router-dom";
 import NavBar from "./NavBar/NavBar";
 import CalendarView from "./calendar_view/CalendarView";
@@ -5,6 +6,7 @@ import GroceryList from "./pages/GroceryPage";
 import FridgeView from "./fridge/FridgeView";
 import "./App.css";
 import RecipeFinder from "./RecipeFinder";
+import DataFileButton from "./DataFileButton";
 import { useEffect, useState } from "react";
 
 export default function App() {
@@ -25,6 +27,7 @@ export default function App() {
   return (
     <>
       <NavBar />
+      <DataFileButton />
       <Routes>
         <Route path="/" element={<h1>Home</h1>} />
         <Route path="/calendar" element={<CalendarView />} />
