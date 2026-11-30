@@ -1,9 +1,6 @@
-
 import { useEffect, useState } from "react";
 import "./RecipeFinder.css";
 import { AddToGroceryButton } from "./components/AddToGroceryButton";
-import { buildPlannerRecipes, savePlannerRecipes } from "./plannerRecipes";
-
 
 // =====================================================
 // API ENDPOINTS
@@ -275,12 +272,14 @@ function extractApiRecipes(data: unknown): Recipe[] {
 // =====================================================
 
 async function safeApiFetch(url: string): Promise<unknown> {
-  // Only allow requests to the fixed TheMealDB host.
+  // Only allow HTTPS requests to TheMealDB.
   const parsedUrl = new URL(url);
 
   if (
     parsedUrl.protocol !== "https:" ||
-    parsedUrl.hostname !== "www.themealdb.com"
+    parsedUrl.hostname !== "www.themealdb.com" ||
+    parsedUrl.username ||
+    parsedUrl.password
   ) {
     throw new Error("Untrusted API address.");
   }
@@ -296,30 +295,81 @@ async function safeApiFetch(url: string): Promise<unknown> {
     const response = await fetch(url, {
       method: "GET",
       signal: controller.signal,
+      redirect: "error",
       headers: {
         Accept: "application/json",
       },
     });
 
+    // Do not accept a redirect to a different URL or host.
+    const finalUrl = new URL(response.url);
+    if (
+      finalUrl.protocol !== "https:" ||
+      finalUrl.hostname !== "www.themealdb.com"
+    ) {
+      throw new Error("API returned an untrusted URL.");
+    }
+
     if (!response.ok) {
       throw new Error("API request failed.");
     }
 
-    const contentLength = Number(
-      response.headers.get("content-length") || 0
-    );
-
-    if (
-      contentLength > MAX_API_RESPONSE_SIZE
-    ) {
-      throw new Error("API response is too large.");
+    // The API should return JSON, not HTML or another content type.
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      throw new Error("API returned an unexpected content type.");
     }
 
-    const text = await response.text();
+    const contentLengthHeader = response.headers.get("content-length");
+    if (contentLengthHeader !== null) {
+      const contentLength = Number(contentLengthHeader);
 
-    if (text.length > MAX_API_RESPONSE_SIZE) {
-      throw new Error("API response is too large.");
+      if (
+        !Number.isSafeInteger(contentLength) ||
+        contentLength < 0 ||
+        contentLength > MAX_API_RESPONSE_SIZE
+      ) {
+        throw new Error("API response is too large or invalid.");
+      }
     }
+
+    // Read the response in chunks so the size limit is enforced
+    // while downloading, not only after the whole body is in memory.
+    if (!response.body) {
+      throw new Error("API returned an empty response.");
+    }
+
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        totalBytes += value.byteLength;
+
+        if (totalBytes > MAX_API_RESPONSE_SIZE) {
+          await reader.cancel();
+          throw new Error("API response is too large.");
+        }
+
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    const combined = new Uint8Array(totalBytes);
+    let offset = 0;
+
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(combined);
 
     let data: unknown;
 
@@ -330,6 +380,12 @@ async function safeApiFetch(url: string): Promise<unknown> {
     }
 
     return data;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("API request timed out.");
+    }
+
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
@@ -441,10 +497,6 @@ export default function RecipeFinder() {
       );
     }
   }, [favorites]);
-
-  useEffect(() => {
-    savePlannerRecipes(buildPlannerRecipes(favorites, customRecipes));
-  }, [favorites, customRecipes]);
 
   function showMessage(text: string, error = false) {
     setMessage(text);
@@ -651,9 +703,9 @@ export default function RecipeFinder() {
     setFavorites((prev) =>
       alreadyFavorite
         ? prev.filter(
-          (favorite) =>
-            favorite.idMeal !== validRecipe.idMeal
-        )
+            (favorite) =>
+              favorite.idMeal !== validRecipe.idMeal
+          )
         : [...prev, validRecipe]
     );
   }
@@ -694,9 +746,9 @@ export default function RecipeFinder() {
       prev.map((ingredient, i) =>
         i === index
           ? {
-            ...ingredient,
-            [field]: value.slice(0, limit),
-          }
+              ...ingredient,
+              [field]: value.slice(0, limit),
+            }
           : ingredient
       )
     );
@@ -774,7 +826,7 @@ export default function RecipeFinder() {
     // Generate a unique ID.
     const uniqueId =
       typeof crypto !== "undefined" &&
-        typeof crypto.randomUUID === "function"
+      typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -926,8 +978,9 @@ export default function RecipeFinder() {
         </button>
 
         <button
-          className={`favorites-button own-recipes-button ${showMyRecipes ? "active" : ""
-            }`}
+          className={`favorites-button own-recipes-button ${
+            showMyRecipes ? "active" : ""
+          }`}
           onClick={() => {
             setShowMyRecipes((prev) => !prev);
             setShowFavorites(false);
@@ -939,8 +992,9 @@ export default function RecipeFinder() {
         </button>
 
         <button
-          className={`favorites-button ${showFavorites ? "active" : ""
-            }`}
+          className={`favorites-button ${
+            showFavorites ? "active" : ""
+          }`}
           onClick={() => {
             setShowFavorites((prev) => !prev);
             setShowMyRecipes(false);
@@ -956,8 +1010,9 @@ export default function RecipeFinder() {
 
       {message && (
         <div
-          className={`message ${isError ? "error" : ""} ${isLoading ? "loading" : ""
-            }`}
+          className={`message ${isError ? "error" : ""} ${
+            isLoading ? "loading" : ""
+          }`}
         >
           {message}
         </div>
@@ -1008,13 +1063,14 @@ export default function RecipeFinder() {
 
               <button
                 type="button"
-                className={`favorite-heart ${favorites.some(
-                  (favorite) =>
-                    favorite.idMeal === recipe.idMeal
-                )
-                  ? "favorited"
-                  : ""
-                  }`}
+                className={`favorite-heart ${
+                  favorites.some(
+                    (favorite) =>
+                      favorite.idMeal === recipe.idMeal
+                  )
+                    ? "favorited"
+                    : ""
+                }`}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleFavorite(recipe);
@@ -1335,13 +1391,14 @@ export default function RecipeFinder() {
                 )}
 
               <button
-                className={`modal-favorite-button ${favorites.some(
-                  (favorite) =>
-                    favorite.idMeal === selectedRecipe.idMeal
-                )
-                  ? "favorited"
-                  : ""
-                  }`}
+                className={`modal-favorite-button ${
+                  favorites.some(
+                    (favorite) =>
+                      favorite.idMeal === selectedRecipe.idMeal
+                  )
+                    ? "favorited"
+                    : ""
+                }`}
                 onClick={() => toggleFavorite(selectedRecipe)}
                 type="button"
               >
