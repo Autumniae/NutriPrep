@@ -18,6 +18,7 @@ import {
   resolveMealDbIngredient,
 } from "./logic/mealDbIngredients";
 import {
+  evaluateRecipeSearchMatches,
   getRecipeFridgeReadiness,
   type RecipeFridgeReadiness,
 } from "./logic/recipeFridgeReadiness";
@@ -1472,7 +1473,16 @@ export default function RecipeFinder() {
         ).values()
       );
 
-      setRecipes(combinedRecipes);
+      const matchedSearchResults = evaluateRecipeSearchMatches(
+        combinedRecipes,
+        readFridge().filter(
+          (item) => Number.isFinite(item.quantity) && item.quantity > 0
+        )
+      );
+
+      setRecipes(matchedSearchResults.recipes);
+      setFridgeReadinessById(matchedSearchResults.readinessById);
+      setIsFridgeSearchActive(true);
 
       if (combinedRecipes.length === 0) {
         showMessage(`No recipes found for "${safeQuery}".`);
@@ -1481,7 +1491,16 @@ export default function RecipeFinder() {
       }
     } catch {
       // Custom recipes still work if the API is unavailable.
-      setRecipes(matchingCustomRecipes);
+      const matchedSearchResults = evaluateRecipeSearchMatches(
+        matchingCustomRecipes,
+        readFridge().filter(
+          (item) => Number.isFinite(item.quantity) && item.quantity > 0
+        )
+      );
+
+      setRecipes(matchedSearchResults.recipes);
+      setFridgeReadinessById(matchedSearchResults.readinessById);
+      setIsFridgeSearchActive(true);
 
       if (matchingCustomRecipes.length > 0) {
         showMessage(

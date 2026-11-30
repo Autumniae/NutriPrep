@@ -26,6 +26,17 @@ export interface RecipeFridgeReadiness {
   isReadyToCook: boolean
 }
 
+/** A full Recipe Finder result that can be matched and ranked against the fridge. */
+export interface RecipeSearchMatchRecipe extends RecipeFinderIngredientFields {
+  idMeal: string
+  strMeal: string
+}
+
+export interface RecipeSearchMatchResult<T extends RecipeSearchMatchRecipe> {
+  recipes: T[]
+  readinessById: Record<string, RecipeFridgeReadiness>
+}
+
 /**
  * Parses Recipe Finder's numbered fields and compares the resulting
  * ingredients against an already-read fridge inventory.
@@ -51,5 +62,37 @@ export function getRecipeFridgeReadiness(
     partialOrUncertainCount,
     readyRatio,
     isReadyToCook: totalIngredientCount > 0 && haveEnoughCount === totalIngredientCount,
+  }
+}
+
+/**
+ * Scores complete Recipe Finder search results against the current fridge and
+ * returns a new list ordered by immediate cookability, then ingredient match.
+ */
+export function evaluateRecipeSearchMatches<T extends RecipeSearchMatchRecipe>(
+  recipes: readonly T[],
+  fridge: FridgeItem[],
+): RecipeSearchMatchResult<T> {
+  const readinessById: Record<string, RecipeFridgeReadiness> = {}
+
+  for (const recipe of recipes) {
+    readinessById[recipe.idMeal] = getRecipeFridgeReadiness(recipe, fridge)
+  }
+
+  return {
+    recipes: [...recipes].sort((left, right) => {
+      const leftReadiness = readinessById[left.idMeal]
+      const rightReadiness = readinessById[right.idMeal]
+
+      return (
+        Number(rightReadiness.isReadyToCook) -
+          Number(leftReadiness.isReadyToCook) ||
+        rightReadiness.readyRatio - leftReadiness.readyRatio ||
+        leftReadiness.missingOrToBuyCount - rightReadiness.missingOrToBuyCount ||
+        left.strMeal.localeCompare(right.strMeal) ||
+        left.idMeal.localeCompare(right.idMeal)
+      )
+    }),
+    readinessById,
   }
 }
