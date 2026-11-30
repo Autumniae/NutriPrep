@@ -120,8 +120,13 @@ export default function CalendarView() {
     e.preventDefault();
     const name = formName.trim();
     if (!name) return;
-    setPlan({ ...plan, [`${formDate}|${formMeal}`]: name });
-    selectDate(fromKey(formDate)); // jump to the day you just planned
+
+    // only allow recipes that are in the saved list (favorites or custom)
+    const match = library.find((r) => r.name === name);
+    if (!match) return;
+
+    setPlan({ ...plan, [`${formDate}|${formMeal}`]: match.name });
+    selectDate(fromKey(formDate));
     setFormName("");
     setFormOpen(false);
   }
@@ -140,7 +145,7 @@ export default function CalendarView() {
     : [];
 
   // true when the text box holds the exact name of a saved recipe
-  const alreadyPicked = library.some((r) => r.name === formName);
+  const alreadyPicked = library.some((r) => r.name === formName.trim());
 
   function removeMeal(key: string) {
     const updated = { ...plan };
@@ -396,13 +401,17 @@ export default function CalendarView() {
               </ul>
             )}
 
-            {q && suggestions.length === 0 && !alreadyPicked && (
+            {q && !alreadyPicked && (
               <p className="muted">
-                No saved recipes match. Favorite or add recipes in Recipe Finder first.
+                {suggestions.length === 0
+                  ? "No saved recipes match. Favorite or add recipes in Recipe Finder first."
+                  : "Pick a recipe from the list to save it."}
               </p>
             )}
 
-            <button type="submit" className="save-btn">Save meal</button>
+            <button type="submit" className="save-btn" disabled={!alreadyPicked}>
+              Save meal
+            </button>
           </form>
         )}
       </aside>
