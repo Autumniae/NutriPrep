@@ -40,6 +40,11 @@ function dataFile(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Served from https://<user>.github.io/NutriPrep/ on GitHub Pages, so assets
+  // must be requested under /NutriPrep/. Do NOT remove this or the deployed site
+  // loads its JS/CSS from the wrong path and renders blank. Change only if the
+  // repo is renamed.
+  base: '/NutriPrep/',
   plugins: [react(), dataFile()],
   server: { watch: { ignored: ["**/data.json"] } },
 });
