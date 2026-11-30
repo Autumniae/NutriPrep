@@ -211,11 +211,55 @@ body {
   background: #edf6ee;
 }
 
+.fridge-category-filters {
+  margin-top: 18px;
+  border-top: 1px solid #e4eae4;
+}
+
+.fridge-category-filter {
+  border-bottom: 1px solid #e4eae4;
+}
+
+.fridge-category-filter summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 2px;
+  color: #2f3a31;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fridge-category-filter summary::-webkit-details-marker {
+  display: none;
+}
+
+.fridge-category-filter summary::after {
+  content: "+";
+  color: #2e7d32;
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+.fridge-category-filter[open] summary::after {
+  content: "−";
+}
+
+.fridge-category-filter-count {
+  margin-left: auto;
+  color: #68736a;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .fridge-ingredient-options {
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-  margin-top: 18px;
+  margin: 0 0 14px;
 }
 
 .fridge-ingredient-option {

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import "./RecipeFinder.css";
 import { AddToGroceryButton } from "./components/AddToGroceryButton";
+import {
+  CATEGORY_ORDER,
+  type Category,
+} from "./data/ingredientCategories";
 import { readFridge, type FridgeItem } from "./logic/fridge";
 import {
   aggregateFridgeRecipeCandidates,
@@ -88,6 +92,7 @@ interface Ingredient {
 interface FridgeSearchIngredient {
   key: string;
   name: string;
+  category: Category;
 }
 
 const emptyRecipe = {
@@ -460,7 +465,11 @@ function getFridgeSearchIngredients(
     const name = item.name.trim();
     const key = normalizeMealDbIngredient(name);
     if (name && key && !ingredients.has(key)) {
-      ingredients.set(key, { key, name });
+      ingredients.set(key, {
+        key,
+        name,
+        category: item.category ?? "Other",
+      });
     }
   }
 
@@ -1673,39 +1682,66 @@ export default function RecipeFinder() {
                   Add ingredients to My Fridge before searching for recipes.
                 </p>
               ) : (
-                <div
-                  className="fridge-ingredient-options"
-                  role="group"
-                  aria-label="Fridge ingredients to search"
-                >
-                  {fridgeSearchIngredients.map((ingredient) => {
-                    const isSelected = selectedFridgeSearchKeys.includes(
-                      ingredient.key
+                <div className="fridge-category-filters">
+                  {CATEGORY_ORDER.map((category) => {
+                    const categoryIngredients = fridgeSearchIngredients.filter(
+                      (ingredient) => ingredient.category === category
                     );
+                    const selectedCategoryCount = categoryIngredients.filter(
+                      (ingredient) =>
+                        selectedFridgeSearchKeys.includes(ingredient.key)
+                    ).length;
+
+                    if (categoryIngredients.length === 0) return null;
 
                     return (
-                      <label
-                        className={`fridge-ingredient-option ${
-                          isSelected ? "selected" : ""
-                        }`}
-                        key={ingredient.key}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          disabled={
-                            (selectedFridgeSearchKeys.length >=
-                              FRIDGE_SEARCH_SELECTION_LIMIT &&
-                              !isSelected) ||
-                            isFridgeSearchLoading ||
-                            isFridgeSearchLoadingMore
-                          }
-                          onChange={() =>
-                            toggleFridgeSearchIngredient(ingredient.key)
-                          }
-                        />
-                        <span>{ingredient.name}</span>
-                      </label>
+                      <details className="fridge-category-filter" key={category}>
+                        <summary>
+                          <span>{category}</span>
+                          <span className="fridge-category-filter-count">
+                            {selectedCategoryCount > 0
+                              ? `${selectedCategoryCount} selected · `
+                              : ""}
+                            {categoryIngredients.length}
+                          </span>
+                        </summary>
+                        <div
+                          className="fridge-ingredient-options"
+                          role="group"
+                          aria-label={`${category} fridge ingredients to search`}
+                        >
+                          {categoryIngredients.map((ingredient) => {
+                            const isSelected = selectedFridgeSearchKeys.includes(
+                              ingredient.key
+                            );
+
+                            return (
+                              <label
+                                className={`fridge-ingredient-option ${
+                                  isSelected ? "selected" : ""
+                                }`}
+                                key={ingredient.key}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  disabled={
+                                    (selectedFridgeSearchKeys.length >=
+                                      FRIDGE_SEARCH_SELECTION_LIMIT &&
+                                      !isSelected) ||
+                                    isFridgeSearchLoading ||
+                                    isFridgeSearchLoadingMore
+                                  }
+                                  onChange={() =>
+                                    toggleFridgeSearchIngredient(ingredient.key)
+                                  }
+                                />
+                                <span>{ingredient.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </details>
                     );
                   })}
                 </div>
