@@ -216,11 +216,13 @@ body {
   border-top: 1px solid #e4eae4;
 }
 
-.fridge-category-filter {
+.fridge-category-filter,
+.meal-category-filter {
   border-bottom: 1px solid #e4eae4;
 }
 
-.fridge-category-filter summary {
+.fridge-category-filter summary,
+.meal-category-filter summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -233,18 +235,21 @@ body {
   list-style: none;
 }
 
-.fridge-category-filter summary::-webkit-details-marker {
+.fridge-category-filter summary::-webkit-details-marker,
+.meal-category-filter summary::-webkit-details-marker {
   display: none;
 }
 
-.fridge-category-filter summary::after {
+.fridge-category-filter summary::after,
+.meal-category-filter summary::after {
   content: "+";
   color: #2e7d32;
   font-size: 1.2rem;
   font-weight: 400;
 }
 
-.fridge-category-filter[open] summary::after {
+.fridge-category-filter[open] summary::after,
+.meal-category-filter[open] summary::after {
   content: "−";
 }
 
@@ -260,6 +265,61 @@ body {
   grid-template-columns: 1fr;
   gap: 8px;
   margin: 0 0 14px;
+}
+
+.meal-category-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.meal-category-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e3e9e3;
+  border-radius: 6px;
+  color: #354037;
+  cursor: pointer;
+}
+
+.meal-category-option.selected {
+  border-color: #2e7d32;
+  background: #edf6ee;
+}
+
+.meal-category-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2e7d32;
+}
+
+.meal-category-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meal-category-option:has(input:disabled) {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.meal-category-filter-status,
+.meal-category-filter-error {
+  margin-top: 16px;
+  color: #5f6b61;
+  font-size: 0.88rem;
+}
+
+.meal-category-filter-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .fridge-ingredient-option {
@@ -669,6 +729,10 @@ body {
   .recipe-filters-panel {
     width: 100%;
     padding: 24px 18px;
+  }
+
+  .meal-category-options {
+    grid-template-columns: 1fr;
   }
 
   .fridge-refresh-button,

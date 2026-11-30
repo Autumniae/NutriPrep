@@ -42,6 +42,12 @@ const INGREDIENT_LIST_API_URL =
 const INGREDIENT_FILTER_API_URL =
   "https://www.themealdb.com/api/json/v1/1/filter.php?i=";
 
+const MEAL_CATEGORIES_API_URL =
+  "https://www.themealdb.com/api/json/v1/1/categories.php";
+
+const CATEGORY_FILTER_API_URL =
+  "https://www.themealdb.com/api/json/v1/1/filter.php?c=";
+
 // =====================================================
 // SECURITY LIMITS
 // =====================================================
@@ -60,13 +66,16 @@ const API_TIMEOUT = 10000;
 const MAX_FILTER_RESULTS = 500;
 const MAX_INGREDIENT_VOCABULARY = 1000;
 const FRIDGE_SEARCH_SELECTION_LIMIT = 3;
+const MEAL_CATEGORY_SELECTION_LIMIT = 3;
 const FRIDGE_RECIPE_PAGE_SIZE = 24;
 const FRIDGE_DETAIL_LOOKUP_CONCURRENCY = 4;
+const MAX_MEAL_CATEGORIES = 100;
 
 const CUSTOM_STORAGE_KEY = "customRecipes";
 const FAVORITES_STORAGE_KEY = "favoriteRecipes";
 const MEAL_DB_INGREDIENT_VOCABULARY_CACHE_KEY =
   "nutriprep:mealdb:ingredients:v1";
+const MEAL_DB_CATEGORIES_CACHE_KEY = "nutriprep:mealdb:categories:v1";
 
 // =====================================================
 // TYPES
@@ -353,6 +362,50 @@ function extractMealDbIngredientVocabulary(data: unknown): string[] {
   return Array.from(vocabulary.values());
 }
 
+function extractMealDbCategories(data: unknown): string[] {
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    Array.isArray(data)
+  ) {
+    throw new Error("Invalid meal category response.");
+  }
+
+  const response = data as Record<string, unknown>;
+  if (!Array.isArray(response.categories)) {
+    throw new Error("Unexpected meal category format.");
+  }
+
+  if (response.categories.length > MAX_MEAL_CATEGORIES) {
+    throw new Error("Meal category list is too large.");
+  }
+
+  const categories = new Map<string, string>();
+
+  for (const entry of response.categories) {
+    if (
+      typeof entry !== "object" ||
+      entry === null ||
+      Array.isArray(entry)
+    ) {
+      continue;
+    }
+
+    const value = (entry as Record<string, unknown>).strCategory;
+    if (!isValidText(value, MAX_CATEGORY_LENGTH, true)) continue;
+
+    const category = cleanText(value);
+    const key = category.toLowerCase();
+    if (!categories.has(key)) {
+      categories.set(key, category);
+    }
+  }
+
+  return Array.from(categories.values()).sort((left, right) =>
+    left.localeCompare(right, undefined, { sensitivity: "base" })
+  );
+}
+
 function extractMealDbFilterSummaries(data: unknown): MealDbMealSummary[] {
   if (
     typeof data !== "object" ||
@@ -451,6 +504,43 @@ function saveMealDbIngredientVocabulary(vocabulary: string[]): void {
     );
   } catch {
     // A network fetch can still supply vocabulary for the current session.
+  }
+}
+
+function loadCachedMealDbCategories(): string[] | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const cached = window.sessionStorage.getItem(MEAL_DB_CATEGORIES_CACHE_KEY);
+    if (!cached || cached.length > MAX_API_RESPONSE_SIZE) return null;
+
+    const parsed: unknown = JSON.parse(cached);
+    if (!Array.isArray(parsed) || parsed.length > MAX_MEAL_CATEGORIES) {
+      return null;
+    }
+
+    const categories = parsed
+      .filter((value): value is string =>
+        isValidText(value, MAX_CATEGORY_LENGTH, true)
+      )
+      .map(cleanText);
+
+    return categories.length > 0 ? categories : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveMealDbCategories(categories: string[]): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.sessionStorage.setItem(
+      MEAL_DB_CATEGORIES_CACHE_KEY,
+      JSON.stringify(categories)
+    );
+  } catch {
+    // A network fetch can still supply categories for the current session.
   }
 }
 
@@ -732,6 +822,15 @@ export default function RecipeFinder() {
   const [selectedFridgeSearchKeys, setSelectedFridgeSearchKeys] = useState<
     string[]
   >([]);
+  const [mealDbCategories, setMealDbCategories] = useState<string[]>(
+    () => loadCachedMealDbCategories() ?? []
+  );
+  const [selectedMealDbCategories, setSelectedMealDbCategories] = useState<
+    string[]
+  >([]);
+  const [isMealDbCategoriesLoading, setIsMealDbCategoriesLoading] =
+    useState(false);
+  const [mealDbCategoriesError, setMealDbCategoriesError] = useState("");
   const [fridgeSearchCandidates, setFridgeSearchCandidates] = useState<
     FridgeRecipeCandidate[]
   >([]);
@@ -757,6 +856,10 @@ export default function RecipeFinder() {
   const mealDbIngredientVocabularyRequestRef = useRef<Promise<string[]> | null>(
     null
   );
+  const mealDbCategoriesRef = useRef<string[] | null>(
+    loadCachedMealDbCategories()
+  );
+  const mealDbCategoriesRequestRef = useRef<Promise<string[]> | null>(null);
   const fridgeRecipeDetailCacheRef = useRef(new Map<string, Recipe>());
   const fridgeRecipeDetailRequestsRef = useRef(
     new Map<string, Promise<Recipe | null>>()
@@ -841,6 +944,86 @@ export default function RecipeFinder() {
 
       return [...currentKeys, key];
     });
+  }
+
+  function getMealDbCategories(): Promise<string[]> {
+    if (mealDbCategoriesRef.current) {
+      setMealDbCategories(mealDbCategoriesRef.current);
+      return Promise.resolve(mealDbCategoriesRef.current);
+    }
+
+    if (mealDbCategoriesRequestRef.current) {
+      return mealDbCategoriesRequestRef.current;
+    }
+
+    setIsMealDbCategoriesLoading(true);
+    setMealDbCategoriesError("");
+
+    const request = safeApiFetch(MEAL_CATEGORIES_API_URL)
+      .then(extractMealDbCategories)
+      .then((categories) => {
+        if (categories.length === 0) {
+          throw new Error("The recipe database returned no meal categories.");
+        }
+
+        mealDbCategoriesRef.current = categories;
+        saveMealDbCategories(categories);
+        setMealDbCategories(categories);
+        setIsMealDbCategoriesLoading(false);
+        return categories;
+      });
+
+    mealDbCategoriesRequestRef.current = request;
+    request.then(
+      () => {
+        if (mealDbCategoriesRequestRef.current === request) {
+          mealDbCategoriesRequestRef.current = null;
+        }
+      },
+      () => {
+        if (mealDbCategoriesRequestRef.current === request) {
+          mealDbCategoriesRequestRef.current = null;
+        }
+        setIsMealDbCategoriesLoading(false);
+        setMealDbCategoriesError(
+          "Meal categories could not be loaded. Please try again."
+        );
+      }
+    );
+
+    return request;
+  }
+
+  function toggleMealDbCategory(category: string) {
+    setSelectedMealDbCategories((currentCategories) => {
+      if (currentCategories.includes(category)) {
+        setMealDbCategoriesError("");
+        return currentCategories.filter(
+          (currentCategory) => currentCategory !== category
+        );
+      }
+
+      if (currentCategories.length >= MEAL_CATEGORY_SELECTION_LIMIT) {
+        setMealDbCategoriesError(
+          `Choose up to ${MEAL_CATEGORY_SELECTION_LIMIT} meal categories.`
+        );
+        return currentCategories;
+      }
+
+      setMealDbCategoriesError("");
+      return [...currentCategories, category];
+    });
+  }
+
+  function toggleFridgeFilters() {
+    const willOpen = !isFridgeFiltersOpen;
+    setIsFridgeFiltersOpen(willOpen);
+
+    if (willOpen) {
+      void getMealDbCategories().catch(() => {
+        // The request handler records a drawer-visible error state.
+      });
+    }
   }
 
   function getMealDbIngredientVocabulary(): Promise<string[]> {
@@ -1001,9 +1184,13 @@ export default function RecipeFinder() {
     const selectedIngredients = fridgeSearchIngredients.filter((ingredient) =>
       selectedFridgeSearchKeys.includes(ingredient.key)
     );
+    const hasIngredientFilters = selectedIngredients.length > 0;
+    const hasMealCategoryFilters = selectedMealDbCategories.length > 0;
 
-    if (selectedIngredients.length === 0) {
-      setFridgeSearchMessage("Choose at least one fridge ingredient to search.");
+    if (!hasIngredientFilters && !hasMealCategoryFilters) {
+      setFridgeSearchMessage(
+        "Choose at least one fridge ingredient or meal category to search."
+      );
       setIsFridgeSearchError(true);
       return;
     }
@@ -1028,29 +1215,31 @@ export default function RecipeFinder() {
     setRecipes([]);
     setMessage("");
     setIsError(false);
-    setFridgeSearchMessage("Finding recipes that use your selected ingredients...");
+    setFridgeSearchMessage("Finding recipes that match your selected filters...");
     setIsFridgeSearchError(false);
 
     try {
-      const vocabulary = await getMealDbIngredientVocabulary();
-      if (fridgeSearchRunRef.current !== runId) return;
-
       const unresolvedLabels: string[] = [];
       const resolvedQueries = new Map<string, string>();
 
-      for (const ingredient of selectedIngredients) {
-        const resolved = resolveMealDbIngredient(ingredient.name, vocabulary);
-        if (!resolved) {
-          unresolvedLabels.push(ingredient.name);
-          continue;
-        }
+      if (hasIngredientFilters) {
+        const vocabulary = await getMealDbIngredientVocabulary();
+        if (fridgeSearchRunRef.current !== runId) return;
 
-        if (!resolvedQueries.has(resolved.query)) {
-          resolvedQueries.set(resolved.query, resolved.canonicalIngredient);
+        for (const ingredient of selectedIngredients) {
+          const resolved = resolveMealDbIngredient(ingredient.name, vocabulary);
+          if (!resolved) {
+            unresolvedLabels.push(ingredient.name);
+            continue;
+          }
+
+          if (!resolvedQueries.has(resolved.query)) {
+            resolvedQueries.set(resolved.query, resolved.canonicalIngredient);
+          }
         }
       }
 
-      if (resolvedQueries.size === 0) {
+      if (resolvedQueries.size === 0 && !hasMealCategoryFilters) {
         setFridgeSearchMessage(
           "The recipe database does not recognize the selected ingredient names yet."
         );
@@ -1059,31 +1248,82 @@ export default function RecipeFinder() {
         return;
       }
 
+      const filterRequests = [
+        ...Array.from(resolvedQueries.keys()).map((query) => ({
+          source: "ingredient" as const,
+          queryKey: `ingredient:${query}`,
+          url: INGREDIENT_FILTER_API_URL + encodeURIComponent(query),
+        })),
+        ...selectedMealDbCategories.map((category) => ({
+          source: "category" as const,
+          queryKey: `category:${category.toLowerCase()}`,
+          url: CATEGORY_FILTER_API_URL + encodeURIComponent(category),
+        })),
+      ];
+
       const settledFilterResults = await Promise.allSettled(
-        Array.from(resolvedQueries.keys()).map(async (queryKey) => ({
-          queryKey,
-          meals: extractMealDbFilterSummaries(
-            await safeApiFetch(
-              INGREDIENT_FILTER_API_URL + encodeURIComponent(queryKey)
-            )
-          ),
+        filterRequests.map(async (request) => ({
+          source: request.source,
+          queryKey: request.queryKey,
+          meals: extractMealDbFilterSummaries(await safeApiFetch(request.url)),
         }))
       );
 
       if (fridgeSearchRunRef.current !== runId) return;
 
-      const filterGroups: MealDbFilterResultGroup[] = [];
-      let failedFilterCount = 0;
+      const ingredientFilterGroups: MealDbFilterResultGroup[] = [];
+      const categoryFilterGroups: MealDbFilterResultGroup[] = [];
+      let failedIngredientFilterCount = 0;
+      let failedCategoryFilterCount = 0;
 
-      for (const result of settledFilterResults) {
+      for (const [index, result] of settledFilterResults.entries()) {
         if (result.status === "fulfilled") {
-          filterGroups.push(result.value);
+          const group = {
+            queryKey: result.value.queryKey,
+            meals: result.value.meals,
+          };
+          if (result.value.source === "ingredient") {
+            ingredientFilterGroups.push(group);
+          } else {
+            categoryFilterGroups.push(group);
+          }
+          continue;
+        }
+
+        const failedRequest = filterRequests[index];
+        if (failedRequest?.source === "ingredient") {
+          failedIngredientFilterCount += 1;
         } else {
-          failedFilterCount += 1;
+          failedCategoryFilterCount += 1;
         }
       }
 
-      const candidates = aggregateFridgeRecipeCandidates(filterGroups);
+      const ingredientCandidates = aggregateFridgeRecipeCandidates(
+        ingredientFilterGroups
+      );
+      const categoryCandidates = aggregateFridgeRecipeCandidates(
+        categoryFilterGroups
+      );
+      const allCandidates = aggregateFridgeRecipeCandidates([
+        ...ingredientFilterGroups,
+        ...categoryFilterGroups,
+      ]);
+      const ingredientIds = new Set(
+        ingredientCandidates.map((candidate) => candidate.idMeal)
+      );
+      const categoryIds = new Set(
+        categoryCandidates.map((candidate) => candidate.idMeal)
+      );
+      const candidates =
+        resolvedQueries.size > 0 && hasMealCategoryFilters
+          ? allCandidates.filter(
+              (candidate) =>
+                ingredientIds.has(candidate.idMeal) &&
+                categoryIds.has(candidate.idMeal)
+            )
+          : resolvedQueries.size > 0
+            ? ingredientCandidates
+            : categoryCandidates;
       const discoveryNotes: string[] = [];
 
       if (unresolvedLabels.length > 0) {
@@ -1094,21 +1334,31 @@ export default function RecipeFinder() {
         );
       }
 
-      if (failedFilterCount > 0) {
+      if (failedIngredientFilterCount > 0) {
         discoveryNotes.push(
-          `${failedFilterCount} ingredient filter${
-            failedFilterCount === 1 ? " failed" : "s failed"
+          `${failedIngredientFilterCount} ingredient filter${
+            failedIngredientFilterCount === 1 ? " failed" : "s failed"
+          } to load.`
+        );
+      }
+
+      if (failedCategoryFilterCount > 0) {
+        discoveryNotes.push(
+          `${failedCategoryFilterCount} meal category filter${
+            failedCategoryFilterCount === 1 ? " failed" : "s failed"
           } to load.`
         );
       }
 
       if (candidates.length === 0) {
+        const failedFilterCount =
+          failedIngredientFilterCount + failedCategoryFilterCount;
         setFridgeSearchMessage(
-          failedFilterCount === resolvedQueries.size
+          failedFilterCount === filterRequests.length
             ? "Unable to load recipes from TheMealDB. Please try again."
-            : "No recipes were found for those selected ingredients."
+            : "No recipes matched your selected filters."
         );
-        setIsFridgeSearchError(failedFilterCount === resolvedQueries.size);
+        setIsFridgeSearchError(failedFilterCount === filterRequests.length);
         setIsFridgeSearchLoading(false);
         return;
       }
@@ -1619,12 +1869,13 @@ export default function RecipeFinder() {
           }`}
           aria-expanded={isFridgeFiltersOpen}
           aria-controls="recipe-filters-panel"
-          onClick={() => setIsFridgeFiltersOpen((isOpen) => !isOpen)}
+          onClick={toggleFridgeFilters}
         >
           Filters
-          {selectedFridgeSearchKeys.length > 0 && (
+          {selectedFridgeSearchKeys.length + selectedMealDbCategories.length >
+            0 && (
             <span className="recipe-filter-count">
-              {selectedFridgeSearchKeys.length}
+              {selectedFridgeSearchKeys.length + selectedMealDbCategories.length}
             </span>
           )}
         </button>
@@ -1748,17 +1999,100 @@ export default function RecipeFinder() {
               )}
             </section>
 
+            <section
+              className="recipe-filter-group"
+              aria-labelledby="meal-category-filter-heading"
+            >
+              <div className="recipe-filter-group-heading">
+                <div>
+                  <h3 id="meal-category-filter-heading">Meal categories</h3>
+                  <p>
+                    Narrow recipe results by meal categories and dietary restrictions.
+                    Choose up to {MEAL_CATEGORY_SELECTION_LIMIT}.
+                  </p>
+                </div>
+              </div>
+
+              {isMealDbCategoriesLoading ? (
+                <p className="meal-category-filter-status">Loading meal categories...</p>
+              ) : mealDbCategoriesError ? (
+                <div className="meal-category-filter-error">
+                  <p>{mealDbCategoriesError}</p>
+                  <button
+                    type="button"
+                    className="fridge-refresh-button"
+                    onClick={() => {
+                      void getMealDbCategories().catch(() => {
+                        // The request handler records a drawer-visible error state.
+                      });
+                    }}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <details className="meal-category-filter">
+                  <summary>
+                    <span>Browse categories</span>
+                    <span className="fridge-category-filter-count">
+                      {selectedMealDbCategories.length > 0
+                        ? `${selectedMealDbCategories.length} selected · `
+                        : ""}
+                      {mealDbCategories.length}
+                    </span>
+                  </summary>
+                  <div
+                    className="meal-category-options"
+                    role="group"
+                    aria-label="TheMealDB meal categories"
+                  >
+                    {mealDbCategories.map((category) => {
+                      const isSelected = selectedMealDbCategories.includes(
+                        category
+                      );
+
+                      return (
+                        <label
+                          className={`meal-category-option ${
+                            isSelected ? "selected" : ""
+                          }`}
+                          key={category}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={
+                              (selectedMealDbCategories.length >=
+                                MEAL_CATEGORY_SELECTION_LIMIT &&
+                                !isSelected) ||
+                              isFridgeSearchLoading ||
+                              isFridgeSearchLoadingMore
+                            }
+                            onChange={() => toggleMealDbCategory(category)}
+                          />
+                          <span>{category}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </details>
+              )}
+            </section>
+
             <div className="recipe-filters-panel-actions">
               <span aria-live="polite">
-                {selectedFridgeSearchKeys.length} / {FRIDGE_SEARCH_SELECTION_LIMIT}{" "}
-                selected
+                {selectedFridgeSearchKeys.length} ingredient
+                {selectedFridgeSearchKeys.length === 1 ? "" : "s"} ·{" "}
+                {selectedMealDbCategories.length} categor
+                {selectedMealDbCategories.length === 1 ? "y" : "ies"} selected
               </span>
               <button
                 type="button"
                 className="fridge-search-button"
                 onClick={() => void searchWithFridge()}
                 disabled={
-                  selectedFridgeSearchKeys.length === 0 ||
+                  (selectedFridgeSearchKeys.length === 0 &&
+                    selectedMealDbCategories.length === 0) ||
                   isFridgeSearchLoading ||
                   isFridgeSearchLoadingMore ||
                   isLoading
