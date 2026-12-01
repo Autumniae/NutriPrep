@@ -3,6 +3,41 @@ import "./RecipeFinder.css";
 import { AddToGroceryButton } from "./components/AddToGroceryButton";
 import { AddToCalendarButton } from "./components/AddToCalendarButton";
 
+// Fridge
+import { readFridge } from "./logic/fridge";
+import type { FridgeItem } from "./logic/fridge";
+
+// Categories
+import { CATEGORY_ORDER } from "./data/ingredientCategories";
+import type { Category } from "./data/ingredientCategories";
+
+// MealDB ingredients
+import {
+  normalizeMealDbIngredient,
+  resolveMealDbIngredient,
+} from "./logic/mealDbIngredients";
+
+// Fridge recipe candidates
+import {
+  aggregateFridgeRecipeCandidates,
+  pageFridgeRecipeCandidates,
+} from "./logic/fridgeRecipeCandidates";
+
+import type {
+  MealDbMealSummary,
+  MealDbFilterResultGroup,
+  FridgeRecipeCandidate,
+} from "./logic/fridgeRecipeCandidates";
+
+// Fridge matching
+import {
+  getRecipeFridgeReadiness,
+  evaluateRecipeSearchMatches,
+} from "./logic/recipeFridgeReadiness";
+
+import type { RecipeFridgeReadiness } from "./logic/recipeFridgeReadiness";
+
+
 // =====================================================
 // API ENDPOINTS
 // These are fixed. User input cannot change the API host.
