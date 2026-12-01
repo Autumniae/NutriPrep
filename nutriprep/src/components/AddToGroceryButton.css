@@ -11,6 +11,7 @@
   background: #2e7d32;
   transition: background 0.15s;
 }
+
 .add-grocery-btn:hover {
   background: #276b2b;
 }
@@ -26,6 +27,7 @@
   padding: 20px;
   z-index: 1000;
 }
+
 .atg-modal {
   position: relative;
   width: 100%;
@@ -33,15 +35,18 @@
   max-height: 85vh;
   overflow-y: auto;
   background: var(--bg, #fff);
-  color: var(--text-h, #111);
+  color: #1a1a1a;
   border-radius: 16px;
   padding: 24px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
 }
+
 .atg-modal h3 {
   margin: 0 0 16px;
   font-size: 20px;
+  color: #1a1a1a;
 }
+
 .atg-close {
   position: absolute;
   top: 12px;
@@ -51,12 +56,13 @@
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
-  color: var(--text, #888);
+  color: #444;
 }
 
 .atg-section {
   margin-bottom: 16px;
 }
+
 .atg-section h4 {
   margin: 0 0 8px;
   font-size: 14px;
@@ -64,9 +70,11 @@
   letter-spacing: 0.4px;
   color: #2e7d32;
 }
+
 .atg-section.atg-have h4 {
-  color: var(--text, #888);
+  color: #444;
 }
+
 .atg-section ul {
   list-style: none;
   margin: 0;
@@ -75,41 +83,49 @@
   flex-direction: column;
   gap: 6px;
 }
+
 .atg-section li {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   font-size: 15px;
-  padding: 8px 12px;
+  padding: 14px 22px;
   border-radius: 8px;
   background: rgba(46, 125, 50, 0.06);
+  color: #1a1a1a;
 }
+
 .atg-have li {
   background: rgba(0, 0, 0, 0.04);
-  color: var(--text, #777);
+  color: #333;
 }
+
 .atg-name {
   text-transform: capitalize;
 }
+
 .atg-qty {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
 .atg-flag {
   font-style: normal;
   font-size: 12px;
   color: #b26a00;
 }
+
 .atg-note {
   font-size: 13px;
-  color: var(--text, #777);
+  color: #333;
   background: rgba(178, 106, 0, 0.08);
   padding: 10px 12px;
   border-radius: 8px;
   margin: 0 0 16px;
 }
+
 .atg-empty {
-  color: var(--text, #777);
+  color: #333;
   padding: 8px 0 16px;
 }
 
@@ -118,6 +134,7 @@
   gap: 10px;
   margin-top: 8px;
 }
+
 .atg-primary {
   flex: 1;
   font: inherit;
@@ -129,17 +146,19 @@
   color: #fff;
   background: #2e7d32;
 }
+
 .atg-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .atg-secondary {
   font: inherit;
   padding: 11px 16px;
   border-radius: 10px;
   border: 1px solid var(--border, #ddd);
   background: transparent;
-  color: var(--text-h, #111);
+  color: #1a1a1a;
   cursor: pointer;
 }
 
@@ -147,6 +166,7 @@
   text-align: center;
   padding: 12px 0;
 }
+
 .atg-done-check {
   width: 56px;
   height: 56px;
@@ -159,10 +179,47 @@
   align-items: center;
   justify-content: center;
 }
+
 .atg-done h3 {
   margin-bottom: 6px;
 }
+
 .atg-done p {
-  color: var(--text, #777);
+  color: #333;
   margin-bottom: 18px;
+}
+
+.atc-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.atc-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  text-align: left;
+  color: #1a1a1a;
+}
+
+.atg-modal .atc-fields input,
+.atg-modal .atc-fields select {
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+.atc-fields input[type="date"] {
+  color-scheme: light;
+}
+
+/* Beat the recipe-modal list styles so the row padding applies */
+#recipe-details-content .atg-modal .atg-section li {
+  padding: 14px 22px !important;
 }
