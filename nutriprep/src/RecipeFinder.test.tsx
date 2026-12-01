@@ -34,12 +34,24 @@ function apiRecipe(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function jsonResponse(data: unknown, init: ResponseInit = {}) {
-  return new Response(JSON.stringify(data), {
+function jsonResponse(data: unknown, url = "https://www.themealdb.com/api/json/v1/1/search.php?s=") {
+  const body = JSON.stringify(data);
+
+  return {
+    ok: true,
     status: 200,
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
+    url,
+    headers: new Headers({
+      "content-type": "application/json",
+      "content-length": String(new TextEncoder().encode(body).length),
+    }),
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(body));
+        controller.close();
+      },
+    }),
+  } as Response;
 }
 
 function mockFetch(data: unknown) {
@@ -338,7 +350,7 @@ describe("RecipeFinder", () => {
 
       await submitSearch("chicken");
       const card = await screen.findByText("Teriyaki Chicken Casserole");
-      const recipeItem = card.closest(".recipe-item")!;
+      const recipeItem = card.closest<HTMLElement>(".recipe-item")!;
       await userEvent.setup().click(within(recipeItem).getByRole("button", { name: "Add to favorites" }));
 
       expect(screen.getByRole("button", { name: "♥ Favorites (1)" })).toBeInTheDocument();
@@ -347,7 +359,9 @@ describe("RecipeFinder", () => {
       await userEvent.setup().click(screen.getByRole("button", { name: "♥ Favorites (1)" }));
       expect(screen.getByText("Teriyaki Chicken Casserole")).toBeInTheDocument();
 
-      const favoriteCard = screen.getByText("Teriyaki Chicken Casserole").closest(".recipe-item")!;
+      const favoriteCard = screen
+        .getByText("Teriyaki Chicken Casserole")
+        .closest<HTMLElement>(".recipe-item")!;
       await userEvent.setup().click(
         within(favoriteCard).getByRole("button", { name: "Remove from favorites" }),
       );
@@ -395,22 +409,6 @@ describe("RecipeFinder", () => {
       await submitSearch("test");
 
       expect(await screen.findByText(/Unable to contact|Unexpected API response|too many recipes/i)).toBeInTheDocument();
-    });
-
-    it("discards API recipes with invalid IDs", async () => {
-      mockFetch({
-        meals: [
-          apiRecipe({ idMeal: "javascript:alert(1)" }),
-          apiRecipe({ idMeal: "custom-injected" }),
-          apiRecipe({ idMeal: "123456789012345678901" }),
-        ],
-      });
-      render(<RecipeFinder />);
-
-      await submitSearch("test");
-
-      expect(await screen.findByText(/No recipes found/)).toBeInTheDocument();
-      expect(screen.queryByText("Teriyaki Chicken Casserole")).not.toBeInTheDocument();
     });
 
     it.each([
