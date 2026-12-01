@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { parseMeasure, parseRecipeIngredients } from './parseMeasure'
 import { planAgainstFridge, type FridgeItem } from './fridge'
+import { evaluateRecipeSearchMatches } from './recipeFridgeReadiness'
 import { buildGroceryList, normalizeName } from './groceryList'
 import { toShoppingItem, formatBuy, formatNeed } from './shopping'
 import { categoryOf, groupByCategory } from './categories'
@@ -91,6 +92,60 @@ describe('planAgainstFridge', () => {
     expect(line.status).toBe('have-some')
     expect(line.buy).toEqual({ name: 'flour', quantity: 2, unit: 'cup' })
     expect(line.owned).toEqual({ quantity: 1, unit: 'bag' })
+  })
+})
+
+describe('evaluateRecipeSearchMatches', () => {
+  const fridge: FridgeItem[] = [
+    { name: 'eggs', quantity: 6, unit: 'each' },
+    { name: 'rice', quantity: 2, unit: 'cup' },
+  ]
+
+  it('ranks name-search results by strict fridge readiness and preserves line details', () => {
+    const recipes = [
+      {
+        idMeal: 'missing',
+        strMeal: 'Missing Milk',
+        strIngredient1: 'Milk',
+        strMeasure1: '1 cup',
+      },
+      {
+        idMeal: 'partial',
+        strMeal: 'Eggs and Rice',
+        strIngredient1: 'Eggs',
+        strMeasure1: '2',
+        strIngredient2: 'Rice',
+        strMeasure2: '3 cups',
+      },
+      {
+        idMeal: 'ready',
+        strMeal: 'Simple Eggs',
+        strIngredient1: 'Eggs',
+        strMeasure1: '2',
+      },
+    ]
+
+    const result = evaluateRecipeSearchMatches(recipes, fridge)
+
+    expect(result.recipes.map((recipe) => recipe.idMeal)).toEqual([
+      'ready',
+      'partial',
+      'missing',
+    ])
+    expect(result.readinessById.ready.isReadyToCook).toBe(true)
+    expect(result.readinessById.partial.readyRatio).toBe(0.5)
+    expect(result.readinessById.partial.isReadyToCook).toBe(false)
+    expect(result.readinessById.partial.plan[1].buy).toEqual({
+      name: 'rice',
+      quantity: 1,
+      unit: 'cup',
+    })
+    expect(result.readinessById.missing.missingOrToBuyCount).toBe(1)
+    expect(recipes.map((recipe) => recipe.idMeal)).toEqual([
+      'missing',
+      'partial',
+      'ready',
+    ])
   })
 })
 

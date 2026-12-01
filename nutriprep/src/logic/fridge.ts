@@ -1,4 +1,5 @@
 import type { Ingredient } from '../types'
+import { CATEGORY_ORDER, type Category } from '../data/ingredientCategories'
 import { normalizeName } from './groceryList'
 
 // Reads the fridge screen's saved contents and works out, for a set of recipe
@@ -13,6 +14,15 @@ export interface FridgeItem {
   name: string
   quantity: number
   unit: string
+  /** Optional for compatibility with inventory written before categories existed. */
+  category?: Category
+}
+
+function isFridgeCategory(value: unknown): value is Category {
+  return (
+    typeof value === 'string' &&
+    CATEGORY_ORDER.includes(value as Category)
+  )
 }
 
 export function readFridge(): FridgeItem[] {
@@ -23,16 +33,26 @@ export function readFridge(): FridgeItem[] {
     if (!Array.isArray(parsed.items)) return []
     return parsed.items
       .filter(
-        (i): i is { name: string; quantity: number; unit?: string } =>
+        (i): i is {
+          name: string
+          quantity: number
+          unit?: string
+          category?: unknown
+        } =>
           !!i &&
           typeof (i as { name?: unknown }).name === 'string' &&
           typeof (i as { quantity?: unknown }).quantity === 'number',
       )
-      .map((i) => ({
-        name: i.name,
-        quantity: i.quantity,
-        unit: typeof i.unit === 'string' ? i.unit : '',
-      }))
+      .map((i) => {
+        const category = isFridgeCategory(i.category) ? i.category : undefined
+
+        return {
+          name: i.name,
+          quantity: i.quantity,
+          unit: typeof i.unit === 'string' ? i.unit : '',
+          ...(category ? { category } : {}),
+        }
+      })
   } catch {
     return []
   }
