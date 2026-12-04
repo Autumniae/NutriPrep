@@ -80,10 +80,6 @@ export function GroceryList({ items, onClearList }: GroceryListProps) {
         <h1>Grocery List</h1>
       </header>
 
-      <div className="week-plan-note">
-        <strong>Week plan</strong> — syncing with your calendar soon
-      </div>
-
       <section className="list-card">
         {visibleItems.length === 0 ? (
           <div className="grocery-empty">
